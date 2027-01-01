@@ -103,7 +103,7 @@
 </div>
 <div class="hud" id="score"><span id="scoreText">篮球 0 · 足球 0</span><button id="btnDuelEnd">结束单挑</button><button id="btnResetBall">球回位</button><button id="btnClearScore">清零</button></div>
 <div class="hud" id="toast"></div>
-<div class="hud" id="powerWrap"><div class="plabel">蓄力 · 绿区最准</div><div id="powerTrack"><div id="powerSweet"></div><div id="powerFill"></div></div></div>
+<div class="hud" id="powerWrap"><div class="plabel" id="powerLabel">蓄力 · 绿区最准</div><div id="powerTrack"><div id="powerSweet"></div><div id="powerFill"></div></div></div>
 <div class="hud" id="hint">摇杆走动 · 拖动转视角 · 左边按钮切第一/三人称</div>
 <div class="hud" id="zone">小门</div>
 <div id="joyBase"><div id="joyKnob"></div></div>
@@ -627,15 +627,18 @@ fenceSeg(-3,26,-3,64);fenceSeg(-3,72,-3,110);
     /* net: back + two sides + top, 1.3m deep behind the goal line */
     var back=new THREE.Mesh(new THREE.PlaneGeometry(7.3,2.44),goalNetMat);
     back.position.set(28,1.22,-(gy+dir*1.3));scene.add(back);
+    var netSides=[];
     [-1,1].forEach(function(sx){
       var side=new THREE.Mesh(new THREE.PlaneGeometry(1.3,2.44),goalNetMat);
       side.rotation.y=Math.PI/2;
       side.position.set(28+sx*3.65,1.22,-(gy+dir*0.65));scene.add(side);
+      netSides.push(side);
     });
     var top=new THREE.Mesh(new THREE.PlaneGeometry(7.3,1.3),goalNetMat);
     top.rotation.x=Math.PI/2;
     top.position.set(28,2.44,-(gy+dir*0.65));scene.add(top);
-    GOALS.push({cx:28,y:gy,dir:dir,halfW:3.65,height:2.44});
+    GOALS.push({cx:28,y:gy,dir:dir,halfW:3.65,height:2.44,netT:0,
+      net:{back:back,sides:netSides,top:top,backZ:back.position.z}});
   });
 })();
 /* parking cars */
@@ -1730,6 +1733,8 @@ function makeBall(kind,x,y){
            home:{x:x,y:y},state:'idle',   /* idle / held / flying */
            x:x,y:y,z:r,vx:0,vy:0,vz:0,curve:0,touchCd:0,
            side:1,sideCur:1,awayTimer:0,
+           cutSide:1,cutT:0,pushT:0,pushX:0,pushY:0,
+           shotCurve:0,trailT:0,trailCd:0,
            scored:false,goalArmed:true,resetTimer:0};
   INTERACTABLES.push(obj);
   return obj;
@@ -2076,10 +2081,66 @@ function updateParticles(dt){
     pGeo.attributes.color.needsUpdate=true;
   }
 }
+/* translucent ghost trail for a fast-struck football */
+var TRAIL_N=24,trailCursor=0,trailGhosts=[];
+for(var tgi=0;tgi<TRAIL_N;tgi++){
+  var tgMesh=new THREE.Mesh(new THREE.SphereGeometry(0.175,14,10),
+    new THREE.MeshBasicMaterial({color:0xfff0c4,transparent:true,
+      opacity:0,depthWrite:false}));
+  tgMesh.visible=false;scene.add(tgMesh);
+  trailGhosts.push({mesh:tgMesh,life:0,max:0.3});
+}
+function spawnTrailGhost(b,strength){
+  var g=trailGhosts[trailCursor];trailCursor=(trailCursor+1)%TRAIL_N;
+  g.mesh.position.set(b.x,b.z,-b.y);
+  g.mesh.visible=true;
+  g.life=g.max=0.24+strength*0.14;
+  g.strength=strength;
+}
+function updateTrail(dt){
+  var b=FOOTBALL;
+  if(b.trailT>0)b.trailT-=dt;
+  if(b.trailCd>0)b.trailCd-=dt;
+  var sp=ballSpeed(b);
+  if(b.kind==='football'&&b.state==='flying'&&sp>11.5&&
+     (b.trailT>0||b.z>b.radius+0.25)&&b.trailCd<=0){
+    spawnTrailGhost(b,Math.min(1,(sp-11.5)/16));
+    b.trailCd=0.017;
+  }
+  for(var i=0;i<TRAIL_N;i++){
+    var g=trailGhosts[i];
+    if(g.life<=0){g.mesh.visible=false;continue;}
+    g.life-=dt;
+    var k=Math.max(0,g.life/g.max);
+    g.mesh.material.opacity=0.34*k*(0.45+0.55*(g.strength||0.5));
+    var sc=0.55+0.45*k;
+    g.mesh.scale.set(sc,sc,sc);
+    if(g.life<=0)g.mesh.visible=false;
+  }
+}
+/* goal-net ripple after a goal */
+function updateNets(dt){
+  for(var i=0;i<GOALS.length;i++){
+    var gl=GOALS[i];
+    if(!gl.net||gl.netT<=0)continue;
+    gl.netT=Math.max(0,gl.netT-dt);
+    var k=1-gl.netT/0.75;                       /* 0 -> 1 */
+    var bulge=Math.sin(Math.min(1,k)*Math.PI)*Math.exp(-k*1.6);
+    gl.net.back.position.z=gl.net.backZ-gl.dir*0.42*bulge;
+    gl.net.back.scale.set(1+0.05*bulge,1+0.03*bulge,1);
+    gl.net.top.position.y=2.44+0.1*bulge;
+    if(gl.netT<=0){
+      gl.net.back.position.z=gl.net.backZ;
+      gl.net.back.scale.set(1,1,1);
+      gl.net.top.position.y=2.44;
+    }
+  }
+}
 function resetBall(b){
   b.x=b.home.x;b.y=b.home.y;b.z=groundHeight(b.x,b.y)+b.radius;
   b.vx=b.vy=b.vz=0;b.state='idle';b.scored=false;b.goalArmed=true;b.resetTimer=0;
-  b.awayTimer=0;b.side=1;b.sideCur=1;
+  b.awayTimer=0;b.side=1;b.sideCur=1;b.curve=0;b.shotCurve=0;
+  b.cutT=0;b.pushT=0;b.trailT=0;b.touchCd=0;
   syncBall(b);
 }
 function resetAllBasketballs(){BASKETBALLS.forEach(resetBall);}
@@ -2112,12 +2173,13 @@ document.getElementById('btnFoot').addEventListener('click',function(){
   if(typeof fduel!=='undefined'&&fduel.active)endFootballDuel(false);
   resetBall(FOOTBALL);
   player.jumpH=0;player.jumpV=0;player.stunT=0;player.x=28;player.y=65.4;player.yaw=player.yawT=0;player.pitch=player.pitchT=0;
-  showHint('到足球场了，带球往前走 · 章皓萎在场边，找他能单挑足球');
+  showHint('到足球场了，带球往前走球贴脚 · 蓄力过半起球 · 章皓萎在场边能单挑');
 });
 
 var actionBtn=document.getElementById('action'),dropBtn=document.getElementById('drop');
 var powerWrap=document.getElementById('powerWrap'),powerFill=document.getElementById('powerFill'),
-    powerSweet=document.getElementById('powerSweet');
+    powerSweet=document.getElementById('powerSweet'),
+    powerLabel=document.getElementById('powerLabel');
 var currentAction=null,charging=false,chargePower=0,chargeKind=null,dropCooldown=0;
 var hintCooldown={};
 function maybeHint(key,text){
@@ -2137,7 +2199,7 @@ function desiredAction(){
     if(nb.z<2.4&&ballSpeed(nb)<7)return 'pickup';
   }
   var dF=Math.hypot(player.x-FOOTBALL.x,player.y-FOOTBALL.y);
-  if(dF<2.7&&FOOTBALL.z<1.6&&ballSpeed(FOOTBALL)<7)return 'kick';
+  if(FOOTBALL.state==='drib'||(dF<2.7&&FOOTBALL.z<1.6&&ballSpeed(FOOTBALL)<8.5))return 'kick';
   return null;
 }
 function refreshAction(){
@@ -2149,12 +2211,15 @@ function refreshAction(){
   actionBtn.style.display='block';
   actionBtn.textContent=a==='pickup'?'拿球':(a==='shoot'?'投篮':'射门');
   if(a==='pickup')maybeHint('pickup','靠近篮球了，点「拿球」');
-  else if(a==='kick')maybeHint('kick','按住「射门」蓄力松开 · 近距离贴地，远射蓄力足起高球');
+  else if(a==='kick')maybeHint('kick','按住「射门」蓄力：轻点贴地 · 过半起球弧线射门 · 绿区最准');
 }
 function doPickup(ball){
   var b=ball||nearestBall(2.6);
   if(!b)return;
   BASKETBALL=b;
+  if(FOOTBALL.state==='drib'){
+    FOOTBALL.state='flying';FOOTBALL.vz=0;FOOTBALL.touchCd=0.8;
+  }
   b.state='held';b.vx=b.vy=b.vz=0;b.scored=false;b.resetTimer=0;
   tone(520,0.09,'triangle',0.15,760);
   maybeHint('shoot','面对篮筐，按住「投篮」蓄力，松开投出 · 绿区最准');
@@ -2237,9 +2302,31 @@ function doShoot(power){
   tone(340,0.16,'sine',0.08,620);
   syncBall(b);
 }
+function smooth01(a,b,x){
+  var t=Math.max(0,Math.min(1,(x-a)/(b-a)));
+  return t*t*(3-2*t);
+}
+function interpPts(pts,p){
+  for(var i=1;i<pts.length;i++){
+    if(p<=pts[i][0]){
+      var t=smooth01(pts[i-1][0],pts[i][0],p);
+      return pts[i-1][1]+(pts[i][1]-pts[i-1][1])*t;
+    }
+  }
+  return pts[pts.length-1][1];
+}
+/* side-spin rate (rad/s of heading turn, decaying at 0.55/s) that
+   bends a shot aimed aimOff rad wide back onto its target line
+   over flight time T — the banana comes back to where you aimed */
+function bananaOmega(aimOff,T){
+  if(aimOff<=0||T<=0.05)return 0;
+  var lam=0.55;
+  var denom=T/lam-(1-Math.exp(-lam*T))/(lam*lam);
+  return Math.min(0.55,aimOff*T/Math.max(denom,0.02));
+}
 function doKick(power){
   var b=FOOTBALL;
-  b.resetTimer=0;b.scored=false;
+  b.resetTimer=0;b.scored=false;b.cutT=0;b.pushT=0;
   var fDuelShot=(typeof fduel!=='undefined'&&fduel.active&&fduel.phase==='player');
   var fSep=fDuelShot?Math.hypot(player.x-ZHANG.x,player.y-ZHANG.y):99;
   var fOpen=fSep+(ZHANG.stun>0?1.8:0);
@@ -2248,6 +2335,7 @@ function doKick(power){
     var fScale=fOpen>3.4?0.5:(fOpen>2.4?0.75:(fOpen<1.8?1.45:1));
     power=0.6+(power-0.6)*fScale;
   }
+  var p=Math.max(0,Math.min(1,power));
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   var best=null,bestScore=1e9;
   for(var i=0;i<GOALS.length;i++){var gl=GOALS[i];
@@ -2257,47 +2345,56 @@ function doKick(power){
     if(dot<0.3)continue;
     if(D-dot*4<bestScore){bestScore=D-dot*4;best={goal:gl,D:D,dx:dx,dy:dy};}
   }
-  var dirX,dirY,speed;
+  var dirX,dirY,speed,dist;
   if(best){
     dirX=best.dx/best.D*0.5+fx*0.5;dirY=best.dy/best.D*0.5+fy*0.5;
     var dl=Math.hypot(dirX,dirY);dirX/=dl;dirY/=dl;
-    var vIdeal=Math.max(9,Math.min(21.5,6.5+best.D*0.45));
-    speed=vIdeal*(0.42+0.97*power);   /* perfect power = 0.60, the green zone */
+    dist=best.D;
+    /* fast strike: green-zone pace grows with distance so a far
+       shot arrives with power instead of floating in */
+    var base=Math.min(31,15.5+dist*0.52);
+    speed=Math.min(33,base*(0.45+0.75*p));
   }else{
-    dirX=fx;dirY=fy;speed=6+14*power;
+    dirX=fx;dirY=fy;dist=18;speed=8+23*p;
   }
-  /* lift is decided by where you shoot from, not by looking up:
-     inside / near the box it stays a ground or low driven shot;
-     from distance, a well-charged strike automatically lobs up
-     toward the goal. View pitch only trims it a touch. */
-  var pitchTrim=Math.max(-2,Math.min(4,player.pitch*4));
-  var angleDeg;
-  if(best){
-    var distF=Math.max(0,Math.min(1,(best.D-9)/15));
-    distF=distF*distF*(3-2*distF);
-    var powerF=Math.max(0,Math.min(1,(power-0.35)/0.45));
-    /* angle whose arc lands around the goal at this pace */
-    var lobDeg=0.5*Math.asin(Math.min(1,GRAV*best.D/(speed*speed)))*180/Math.PI;
-    lobDeg=Math.max(10,Math.min(30,lobDeg));
-    var lowDeg=2+power*1.5;
-    angleDeg=lowDeg+(lobDeg-lowDeg)*distF*powerF+pitchTrim;
-  }else{
-    angleDeg=3+power*6+pitchTrim;
+  /* lift comes from the charge itself, smoothly: a tap stays on
+     the ground, past half charge the ball clearly rises, green
+     zone is a proper arc (higher and longer from distance), and
+     a full charge close in chips it over the top. From far out
+     extra power flattens back into a driven shot instead of
+     ballooning, so only a real overcharge sails over. */
+  var distT=smooth01(9,25,dist);
+  var angleDeg=interpPts([[0,1.2],[0.18,2.8],[0.35,7],[0.5,11.5],
+    [0.6,14],[0.75,16.5],[0.9,19.5],[1,22]],p)
+    +distT*1.6*Math.min(1,p*2)-distT*Math.max(0,p-0.6)*22;
+  angleDeg+=Math.max(-1.2,Math.min(2.2,player.pitch*2.2));
+  angleDeg=Math.max(0.8,Math.min(30,angleDeg));
+  var angle=angleDeg*Math.PI/180;
+  /* banana ball: aim a touch wide of the target line, side spin
+     bends it back in — around a defender, into the goal. The bend
+     side follows where you stand: from the left it curls left
+     back across, from the right it curls right. */
+  var pf=smooth01(0.28,0.55,p);
+  var aimOff=(best?Math.min(0.14,Math.max(0.07,0.055+dist*0.0022)):0.055)*pf;
+  var curveSign;
+  if(best)curveSign=b.x<best.goal.cx+0.6?1:-1;
+  else curveSign=(joy.x>0.2||keys['d'])?-1:1;
+  if(aimOff>0.004){
+    var rot=-curveSign*aimOff,cosR=Math.cos(rot),sinR=Math.sin(rot);
+    var rdx=dirX*cosR-dirY*sinR,rdy=dirX*sinR+dirY*cosR;
+    dirX=rdx;dirY=rdy;
   }
-  angleDeg=Math.max(0.8,Math.min(34,angleDeg));
-  /* gentle side spin from striking across the ball */
-  var cross=fx*dirY-fy*dirX;
-  b.curve=cross*0.35+(Math.random()-0.5)*0.03;
-  /* overcharging still lifts and drifts it, but only a little */
-  if(power>0.86){
-    var err=(power-0.86)/0.14;
-    angleDeg+=err*6;
-    var dev=err*0.06*(Math.random()<0.5?-1:1);
+  var flightT=dist/Math.max(4,speed*Math.cos(angle));
+  b.curve=curveSign*bananaOmega(aimOff,flightT);
+  b.shotCurve=b.curve;
+  /* overcharging still drifts it, but only a little */
+  if(power>0.88){
+    var err=Math.min(1,(power-0.88)/0.12);
+    var dev=err*0.04*(Math.random()<0.5?-1:1);
     var cosD=Math.cos(dev),sinD=Math.sin(dev);
     var ndx=dirX*cosD-dirY*sinD,ndy=dirX*sinD+dirY*cosD;
     dirX=ndx;dirY=ndy;
-    b.curve+=err*0.15*(dev>0?1:-1);
-    maybeHint('overpower','蓄力太满，有点飘了！绿区松开最准');
+    maybeHint('overpower','蓄力太满，打高了！绿区松开弧线最准');
   }
   if(fDuelShot){
     fduel.phase='shot';fduel.shooter='player';fduel.shotTimer=0;fduel.goalScored=false;
@@ -2305,33 +2402,38 @@ function doKick(power){
     if(fSep<1.35&&ZHANG.stun<=0&&Math.random()<ZHANG.diff.block){
       var fkx=(player.x-ZHANG.x)/(fSep||1),fky=(player.y-ZHANG.y)/(fSep||1);
       b.state='flying';b.z=Math.max(b.z,b.radius);
-      b.vx=fkx*4.2-dirY*2.2;b.vy=fky*4.2+dirX*2.2;b.vz=1.6;b.curve=0;
+      b.vx=fkx*5.2-dirY*2.6;b.vy=fky*5.2+dirX*2.6;b.vz=2.0;
+      b.curve=0;b.shotCurve=0;b.touchCd=0.5;
       toast('被章皓萎封堵了！');npcSay(ZHANG,pickTaunt(TAUNTS.fBlock));
       thump(0.3,110);heroKick=1;syncBall(b);return;
     }
     if(fOpen<1.8){
-      var fDev=(Math.random()-0.5)*0.13;
+      var fDev=(Math.random()-0.5)*0.11;
       var fCos=Math.cos(fDev),fSin=Math.sin(fDev);
       var fDx=dirX*fCos-dirY*fSin,fDy=dirX*fSin+dirY*fCos;
       dirX=fDx;dirY=fDy;
       npcSay(ZHANG,'贴这么紧，你射个试试');
     }else if(fOpen>3.4)npcSay(ZHANG,'哎哎哎，空了空了！');
   }
-  var angle=angleDeg*Math.PI/180;
-  b.state='flying';b.z=Math.max(b.z,b.radius);
+  b.state='flying';b.z=Math.max(b.z,b.radius);b.touchCd=0.55;
   b.vx=dirX*speed*Math.cos(angle);b.vy=dirY*speed*Math.cos(angle);
   b.vz=speed*Math.sin(angle);
-  spawnParticles(b.x,b.y,0.12,16,[0x4c8f3a,0x6fae58,0xb59a6a,0x8a6d4a],1.6,2.2);
+  b.trailT=speed>13?0.55+p*0.75:0;
+  spawnParticles(b.x,b.y,0.12,10+Math.round(p*16),
+    [0x4c8f3a,0x6fae58,0xb59a6a,0xffffff],1.4+p*1.6,2.0+p*1.6);
   heroKick=1;
-  thump(0.4,70);
+  thump(0.42,66);
+  if(speed>17)tone(760,0.22,'sine',0.05,240);   /* whoosh of a struck ball */
 }
 function startAction(){
   ensureAudio();
   if(charging||!currentAction)return;
   if(currentAction==='pickup'){doPickup();refreshAction();return;}
   charging=true;chargeKind=currentAction;chargePower=0;
-  if(chargeKind==='shoot'){powerSweet.style.left='46%';powerSweet.style.width='12%';}
-  else{powerSweet.style.left='53%';powerSweet.style.width='14%';}
+  if(chargeKind==='shoot'){powerSweet.style.left='46%';powerSweet.style.width='12%';
+    powerLabel.textContent='蓄力 · 绿区最准';}
+  else{powerSweet.style.left='53%';powerSweet.style.width='14%';
+    powerLabel.textContent='蓄力 · 过半起球 · 绿区弧线最准';}
   powerFill.style.width='0%';powerWrap.style.display='block';
   actionBtn.classList.add('charging');
 }
@@ -2351,6 +2453,7 @@ var moveCutBtn=document.getElementById('moveCut'),
 function canDribble(){
   if(charging||heldBall())return false;
   if(typeof fduel!=='undefined'&&fduel.active&&fduel.phase!=='player')return false;
+  if(FOOTBALL.state==='drib')return true;
   var d=Math.hypot(player.x-FOOTBALL.x,player.y-FOOTBALL.y);
   return d<2.2&&FOOTBALL.z<0.9&&ballSpeed(FOOTBALL)<9;
 }
@@ -2360,34 +2463,48 @@ function refreshDribble(){
   moveStepBtn.style.display=show?'block':'none';
   moveCutBtn.classList.toggle('cd',dribbleCd.cut>0);
   moveStepBtn.classList.toggle('cd',dribbleCd.step>0);
-  if(show)maybeHint('dribble','带球时点「变向」横拨换向、「踩单车」绕球突破');
+  if(show)maybeHint('dribble','球贴脚带：点「变向」横拨、「踩单车」绕球突破');
 }
 function moveDir(){
   if(joy.x<-0.2||keys['a'])return -1;
   if(joy.x>0.2||keys['d'])return 1;
   lastCutDir*=-1;return lastCutDir;
 }
+function ensureControl(){
+  var b=FOOTBALL;
+  if(b.state==='drib')return true;
+  var d=Math.hypot(player.x-b.x,player.y-b.y);
+  if(d<1.7&&b.z<0.95&&b.state!=='npc'){
+    b.state='drib';b.vz=0;b.curve=0;b.shotCurve=0;
+    return true;
+  }
+  return false;
+}
+function moveReady(){
+  /* a new move can chain in once the last one is mostly done */
+  return !heroMove.kind||heroMove.t>=heroMove.dur*0.55;
+}
 function doCut(){
-  if(dribbleCd.cut>0||heroMove.kind||!canDribble())return;
-  dribbleCd.cut=1.2;
+  if(dribbleCd.cut>0||!moveReady()||!canDribble()||!ensureControl())return;
+  dribbleCd.cut=0.85;
   var dir=moveDir(),b=FOOTBALL;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
-  b.vx=fx*3.0+rx*dir*4.4+playerVelX*0.35;
-  b.vy=fy*3.0+ry*dir*4.4+playerVelY*0.35;
-  b.vz=0.7;b.state='flying';b.touchCd=0.45;b.curve=dir*0.25;
-  burstX=rx*dir*3.6+fx*1.5;burstY=ry*dir*3.6+fy*1.5;burstT=0.38;
-  heroMove={kind:'cut',t:0,dur:0.45,dir:dir};
+  /* the ball is swept across the body to the other side and stays
+     glued to the dribble anchor — no knock-away, no losing it */
+  b.cutSide=dir;b.cutT=0.5;b.pushT=0;
+  burstX=rx*dir*4.0+fx*1.9;burstY=ry*dir*4.0+fy*1.9;burstT=0.34;
+  heroMove={kind:'cut',t:0,dur:0.4,dir:dir};
   if(typeof fduelShakeMove==='function')fduelShakeMove();
   spawnParticles(b.x,b.y,0.08,8,[0x4c8f3a,0x6fae58],1.0,1.4);
   thump(0.16,85);
 }
 function doStep(){
-  if(dribbleCd.step>0||heroMove.kind||!canDribble())return;
-  dribbleCd.step=2.2;
-  stepDir=moveDir();stepBurstT=0.82;
-  FOOTBALL.touchCd=0.95;
-  heroMove={kind:'step',t:0,dur:0.95,dir:stepDir};
+  if(dribbleCd.step>0||!moveReady()||!canDribble()||!ensureControl())return;
+  dribbleCd.step=1.6;
+  stepDir=moveDir();stepBurstT=0.62;
+  FOOTBALL.cutT=0;
+  heroMove={kind:'step',t:0,dur:0.62,dir:stepDir};
   if(typeof fduelShakeMove==='function')fduelShakeMove();
   tone(480,0.12,'triangle',0.1,720);
 }
@@ -2395,9 +2512,11 @@ function fireStepBurst(){
   var b=FOOTBALL;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
-  b.vx=fx*6.4+rx*stepDir*1.9;b.vy=fy*6.4+ry*stepDir*1.9;
-  b.vz=0.7;b.state='flying';b.touchCd=0.5;b.curve=stepDir*0.2;
-  burstX=fx*3.8+rx*stepDir*1.2;burstY=fy*3.8+ry*stepDir*1.2;burstT=0.42;
+  /* knocked past the defender, then the anchor reels it back in */
+  b.pushX=fx*0.95+rx*stepDir*0.38;
+  b.pushY=fy*0.95+ry*stepDir*0.38;
+  b.pushT=0.5;
+  burstX=fx*4.2+rx*stepDir*1.3;burstY=fy*4.2+ry*stepDir*1.3;burstT=0.4;
   spawnParticles(b.x,b.y,0.08,10,[0x4c8f3a,0x6fae58],1.2,1.6);
   thump(0.2,80);
 }
@@ -2565,6 +2684,10 @@ function collideGoals(b){
       var dx=b.x-px,dy=b.y-gl.y,dh=Math.hypot(dx,dy);
       if(dh>0.01&&dh<0.21&&b.z<gl.height){
         b.x=px+dx/dh*0.21;b.y=gl.y+dy/dh*0.21;
+        if(Math.hypot(b.vx,b.vy)>8){
+          spawnParticles(b.x,b.y,b.z,12,[0xffffff,0xffd75e],1.6,1.8);
+          maybeHint('post','打中门柱了！');
+        }
         reflect(b,dx/dh,dy/dh,0,0.55);thump(0.15,240);
       }
     });
@@ -2573,6 +2696,10 @@ function collideGoals(b){
     var bx=b.x-cx,by=b.y-gl.y,bz=b.z-gl.height,bd=Math.hypot(bx,by,bz);
     if(bd>0.01&&bd<0.16){
       b.x+=bx/bd*(0.16-bd);b.y+=by/bd*(0.16-bd);b.z+=bz/bd*(0.16-bd);
+      if(Math.hypot(b.vx,b.vy)>8){
+        spawnParticles(b.x,b.y,b.z,12,[0xffffff,0xffd75e],1.6,1.8);
+        maybeHint('post','打中横梁了！');
+      }
       reflect(b,bx/bd,by/bd,bz/bd,0.55);thump(0.15,240);
     }
     /* net: back, sides, top catch the ball */
@@ -2605,10 +2732,20 @@ function updateBall(b,dt,t){
     var nrx=Math.cos(owner.yaw),nry=Math.sin(owner.yaw);
     var nside=owner.dribbleSide||1;
     if(b.kind==='football'){
-      b.x=owner.x+nfx*0.72+nrx*0.28*nside;
-      b.y=owner.y+nfy*0.72+nry*0.28*nside;
+      var nax=owner.x+nfx*0.72+nrx*0.28*nside;
+      var nay=owner.y+nfy*0.72+nry*0.28*nside;
+      var ndx=nax-b.x,ndy=nay-b.y,nd=Math.hypot(ndx,ndy);
+      if(nd>7){b.x=nax;b.y=nay;}
+      else{
+        var nk=1-Math.exp(-dt*10);
+        b.x+=ndx*nk;b.y+=ndy*nk;
+        if(nd>0.02){
+          _axis.set(-ndy/nd,0,-ndx/nd);
+          _quat.setFromAxisAngle(_axis,nd*nk/b.radius);
+          b.mesh.quaternion.premultiply(_quat);
+        }
+      }
       b.z=b.radius;
-      b.mesh.rotation.x+=dt*7;
     }else{
       b.x=owner.x+nfx*0.55+nrx*0.45*nside;
       b.y=owner.y+nfy*0.55+nry*0.45*nside;
@@ -2629,6 +2766,88 @@ function updateBall(b,dt,t){
       z=player.groundH+b.radius+Math.abs(Math.sin(t*7))*0.66;
     }else{dist=0.95;side=0.38*b.sideCur;z=player.groundH+player.jumpH+0.95;}
     b.x=player.x+fx*dist+rx*side;b.y=player.y+fy*dist+ry*side;b.z=z;
+    syncBall(b);return;
+  }
+  if(b.kind==='football'&&b.state==='drib'){
+    /* close control: the ball lives on an anchor just in front of
+       the run direction and eases toward it every frame — no
+       knock-ahead touches, no jitter, no losing it on a turn.
+       The anchor swings with facing/movement, so turning drags
+       the ball around in a natural arc; 变向 sweeps it across
+       the body, 踩单车 sways it side to side, then knocks it
+       out ahead and the anchor reels it back in. Player speed
+       is untouched — the ball never drags you slower. */
+    if(Math.hypot(player.x-b.x,player.y-b.y)>3.5){
+      b.state='idle';b.vx=b.vy=b.vz=0;syncBall(b);return;
+    }
+    var dfx=-Math.sin(player.yaw),dfy=Math.cos(player.yaw);
+    var drx=Math.cos(player.yaw),dry=Math.sin(player.yaw);
+    var evx=playerVelX+(burstT>0?burstX:0);
+    var evy=playerVelY+(burstT>0?burstY:0);
+    var esp=Math.hypot(evx,evy);
+    var mdx=esp>0.4?evx/esp:dfx,mdy=esp>0.4?evy/esp:dfy;
+    var adx=dfx*0.62+mdx*0.95,ady=dfy*0.62+mdy*0.95;
+    var adl=Math.hypot(adx,ady)||1;adx/=adl;ady/=adl;
+    var aDist=0.58+Math.min(esp,9.5)*0.034;
+    var side=esp>0.4?Math.sin(player.bob)*0.055:0;
+    var rate=10.5;
+    if(charging){aDist=0.66;side=0;rate=9;}
+    if(b.cutT>0){
+      b.cutT-=dt;
+      var cutEnv=Math.sin(Math.min(1,(0.5-b.cutT)/0.5)*Math.PI);
+      side+=b.cutSide*0.42*cutEnv;
+      aDist+=0.14*cutEnv;
+      rate=13;
+    }
+    if(typeof heroMove!=='undefined'&&heroMove.kind==='step'){
+      var sProg=Math.min(1,heroMove.t/heroMove.dur);
+      side+=Math.sin(sProg*Math.PI*2)*0.3*stepDir;
+      aDist=0.62;rate=13;
+    }
+    var lead=Math.min(1/rate,0.085);
+    var anchorX=player.x+adx*aDist+drx*side+evx*lead;
+    var anchorY=player.y+ady*aDist+dry*side+evy*lead;
+    if(b.pushT>0){
+      b.pushT-=dt;
+      var pushEnv=Math.sin(Math.min(1,(0.5-b.pushT)/0.5)*Math.PI);
+      anchorX+=b.pushX*pushEnv;
+      anchorY+=b.pushY*pushEnv;
+      rate=8.5;
+    }
+    var kk=1-Math.exp(-dt*rate);
+    var stepX=(anchorX-b.x)*kk,stepY=(anchorY-b.y)*kk;
+    var stepLen=Math.hypot(stepX,stepY),maxStep=(esp+9)*dt;
+    if(stepLen>maxStep&&stepLen>0.001){
+      stepX*=maxStep/stepLen;stepY*=maxStep/stepLen;
+    }
+    /* keep the ball out of the body while it swings around */
+    var toBx=b.x+stepX-player.x,toBy=b.y+stepY-player.y;
+    var toBd=Math.hypot(toBx,toBy);
+    if(toBd<0.52&&toBd>0.01){
+      stepX+=toBx/toBd*(0.52-toBd);
+      stepY+=toBy/toBd*(0.52-toBd);
+    }
+    b.x+=stepX;b.y+=stepY;
+    var floorD=groundHeight(b.x,b.y)+b.radius;
+    b.z+=(floorD-b.z)*Math.min(1,dt*16);
+    b.vz=0;b.curve=0;
+    if(dt>0){
+      var vBlend=Math.min(1,dt*18);
+      b.vx+=(stepX/dt-b.vx)*vBlend;
+      b.vy+=(stepY/dt-b.vy)*vBlend;
+    }
+    collideGeneric(b);
+    collideGoals(b);
+    var disp=Math.hypot(stepX,stepY);
+    if(disp>0.0005){
+      _axis.set(-stepY/disp,0,-stepX/disp);
+      _quat.setFromAxisAngle(_axis,disp/b.radius);
+      b.mesh.quaternion.premultiply(_quat);
+    }
+    if(Math.hypot(player.x-b.x,player.y-b.y)>2.7){
+      /* anchor got blocked (wall / net) and you ran off without it */
+      b.state='flying';b.touchCd=0.3;
+    }
     syncBall(b);return;
   }
   /* a basketball that rolled far from its own court comes home */
@@ -2660,14 +2879,25 @@ function updateBall(b,dt,t){
   }
   var prevY=b.y,prevZ=b.z;
   b.vz-=GRAV*dt;
-  if(b.kind==='football'&&b.z>floorZ+0.04){
-    /* air drag + Magnus curve from side spin */
-    var drag=1-0.1*dt;
-    b.vx*=drag;b.vy*=drag;
-    if(b.curve){
-      b.vx+=-b.vy*b.curve*0.34*dt;
-      b.vy+=b.vx*b.curve*0.34*dt;
-      b.curve*=Math.exp(-0.45*dt);
+  if(b.kind==='football'){
+    if(b.z>floorZ+0.04){
+      /* light air drag so a struck ball keeps its pace; side spin
+         rotates the velocity vector itself (Magnus), preserving
+         speed while the heading bends — the banana arc */
+      var drag=1-0.055*dt;
+      b.vx*=drag;b.vy*=drag;
+      if(b.curve){
+        var rot=b.curve*dt,cosM=Math.cos(rot),sinM=Math.sin(rot);
+        var mvx=b.vx*cosM-b.vy*sinM,mvy=b.vx*sinM+b.vy*cosM;
+        b.vx=mvx;b.vy=mvy;
+        b.curve*=Math.exp(-0.55*dt);
+      }
+    }else if(b.curve){
+      /* spin still bites a little while it skids along the grass */
+      var rotG=b.curve*0.35*dt,cosG=Math.cos(rotG),sinG=Math.sin(rotG);
+      var gvx=b.vx*cosG-b.vy*sinG,gvy=b.vx*sinG+b.vy*cosG;
+      b.vx=gvx;b.vy=gvy;
+      b.curve*=Math.exp(-1.6*dt);
     }
   }
   b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
@@ -2682,14 +2912,15 @@ function updateBall(b,dt,t){
     b.z=floorZ;
     if(b.vz<-1.1){
       var impact=-b.vz;
-      b.vz=-b.vz*(b.kind==='basketball'?0.62:0.48);
+      b.vz=-b.vz*(b.kind==='basketball'?0.62:0.58);
       if(b.kind==='football'){
-        /* grass kills pace on the bounce; spin kicks it sideways */
-        b.vx=b.vx*0.84-b.vy*b.curve*0.12;
-        b.vy=b.vy*0.84+b.vx*b.curve*0.12;
-        b.curve*=0.45;
-        if(impact>3.2)spawnParticles(b.x,b.y,0.1,10,
-          [0x4c8f3a,0x6fae58,0xb59a6a],1.2,1.6);
+        /* lively bounce that keeps its pace; spin kicks it sideways */
+        var bvx=b.vx*0.88-b.vy*b.curve*0.1;
+        var bvy=b.vy*0.88+b.vx*b.curve*0.1;
+        b.vx=bvx;b.vy=bvy;
+        b.curve*=0.55;
+        if(impact>3.2)spawnParticles(b.x,b.y,0.1,12,
+          [0x4c8f3a,0x6fae58,0xb59a6a],1.4,1.9);
       }else{b.vx*=0.92;b.vy*=0.92;}
       thump(Math.abs(b.vz)*0.045,b.kind==='basketball'?95:75);
     }else b.vz=0;
@@ -2702,21 +2933,26 @@ function updateBall(b,dt,t){
       else{
         /* surface friction: pitch grass grips, asphalt lets it run */
         var ex=(b.x-28)/17,ey=(b.y-68)/35;
-        if(ex*ex+ey*ey<1)decel=2.7;
-        else if(b.x>-18&&b.x<46&&b.y>-90&&b.y<6)decel=3.4;
-        else decel=1.7;
-        decel+=sp*0.22;
+        if(ex*ex+ey*ey<1)decel=2.15;
+        else if(b.x>-18&&b.x<46&&b.y>-90&&b.y<6)decel=3.0;
+        else decel=1.5;
+        decel+=sp*0.15;
       }
       var ns=Math.max(0,sp-decel*dt);
       b.vx*=ns/sp;b.vy*=ns/sp;
       if(ns<0.12){b.vx=b.vy=0;b.curve=0;b.state='idle';b.scored=false;}
     }else{b.state='idle';b.scored=false;}
   }else b.state='flying';
-  /* rolling spin */
+  /* rolling spin, plus visible side spin while it bends */
   var spH=Math.hypot(b.vx,b.vy);
   if(spH>0.05){
     _axis.set(-b.vy/spH,0,-b.vx/spH);
     _quat.setFromAxisAngle(_axis,spH*dt/b.radius);
+    b.mesh.quaternion.premultiply(_quat);
+  }
+  if(b.kind==='football'&&b.curve&&b.z>floorZ+0.04){
+    _axis.set(0,1,0);
+    _quat.setFromAxisAngle(_axis,b.curve*2.4*dt);
     b.mesh.quaternion.premultiply(_quat);
   }
   /* scoring */
@@ -2753,6 +2989,7 @@ function updateBall(b,dt,t){
         var crossed=gl.dir>0?(prevY<gl.y&&b.y>=gl.y):(prevY>gl.y&&b.y<=gl.y);
         if(crossed&&Math.abs(b.x-gl.cx)<3.55&&b.z<2.30){
           b.goalArmed=false;b.scored=true;score.foot++;
+          gl.netT=0.75;
           if(typeof fduel!=='undefined'&&fduel.active&&fduel.phase==='shot'){
             fduel.goalScored=true;
             if(fduel.shooter==='player'){
@@ -2764,11 +3001,14 @@ function updateBall(b,dt,t){
             }
             b.resetTimer=0;
           }else{
-            toast('进球了！');b.resetTimer=3;
+            toast(Math.abs(b.shotCurve)>0.16&&b.z>0.7?'香蕉球进了！':'进球了！');
+            b.resetTimer=3;
           }
           updateScore(true);scoreSound();
-          spawnParticles(b.x,b.y,1.4,42,
-            [0xffd75e,0xd8232a,0xffffff,0x4c8f3a],2.6,3.2);
+          spawnParticles(b.x,b.y,Math.max(0.6,b.z),46,
+            [0xffd75e,0xd8232a,0xffffff,0x4c8f3a],2.8,3.4);
+          spawnParticles(gl.cx,gl.y+gl.dir*0.7,1.3,30,
+            [0xffffff,0xffd75e,0x9fd8ff],2.0,2.6);
           b.vx*=0.18;b.vy*=0.18;b.vz=Math.min(b.vz,0)*0.3;
           break;
         }
@@ -2780,11 +3020,18 @@ function updateBall(b,dt,t){
 function updateInteraction(dt,t){
   if(dropCooldown>0)dropCooldown-=dt;
   if(charging){
-    chargePower=Math.min(1,chargePower+dt/1.3);
+    chargePower=Math.min(1,chargePower+dt/(chargeKind==='kick'?1.12:1.3));
     powerFill.style.width=(chargePower*100)+'%';
   }
   for(var bi=0;bi<BASKETBALLS.length;bi++)updateBall(BASKETBALLS[bi],dt,t);
-  updateBall(FOOTBALL,dt,t);
+  /* substep a fast football so it cannot tunnel through the
+     posts, crossbar or net between frames */
+  var fSteps=1;
+  if(FOOTBALL.state==='flying')
+    fSteps=Math.max(1,Math.min(6,Math.ceil(ballSpeed(FOOTBALL)*dt/0.4)));
+  for(var fs=0;fs<fSteps;fs++)updateBall(FOOTBALL,dt/fSteps,t);
+  updateTrail(dt);
+  updateNets(dt);
   updateParticles(dt);
   /* auto-catch a slow basketball at your feet */
   if(!heldBall()&&dropCooldown<=0&&
@@ -2801,35 +3048,35 @@ function updateInteraction(dt,t){
       }
     }
   }
-  /* dribble: small touches knock the ball ahead, then it rolls free
-     with its own momentum until the next touch — turning drags it
-     around gradually instead of gluing it to your feet */
+  /* close control: walk onto a low, not-too-fast football and it
+     is yours — from then on the dribble anchor in updateBall
+     keeps it smooth at your feet until you shoot or lose it.
+     A genuinely fast ball just bounces off your body. */
   if(FOOTBALL.touchCd>0)FOOTBALL.touchCd-=dt;
-  var dF=Math.hypot(player.x-FOOTBALL.x,player.y-FOOTBALL.y);
-  if(dF<0.8&&FOOTBALL.z<0.85&&dF>0.01&&FOOTBALL.state!=='npc'){
-    var fx2=(FOOTBALL.x-player.x)/dF,fy2=(FOOTBALL.y-player.y)/dF;
-    var fwdX=-Math.sin(player.yaw),fwdY=Math.cos(player.yaw);
-    var ballSp=Math.hypot(FOOTBALL.vx,FOOTBALL.vy);
-    var inFront=fx2*fwdX+fy2*fwdY>-0.25;
-    if(playerMoving&&inFront&&FOOTBALL.touchCd<=0&&ballSp<8.5){
-      var touch=sprinting||keys['shift']?2.7:1.45;
-      FOOTBALL.vx=playerVelX*0.9+fx2*touch*0.5+fwdX*touch*0.55;
-      FOOTBALL.vy=playerVelY*0.9+fy2*touch*0.5+fwdY*touch*0.55;
-      FOOTBALL.state='flying';
-      FOOTBALL.touchCd=(sprinting||keys['shift'])?0.55:0.38;
-      heroKick=Math.max(heroKick,0.55);
-      spawnParticles(FOOTBALL.x,FOOTBALL.y,0.08,3,[0x4c8f3a,0x6fae58],0.7,1.0);
-      thump(0.05,80);
-    }else if(!playerMoving&&ballSp<1.3){
-      /* settle at your feet when you stop */
-      FOOTBALL.x=player.x+fx2*0.58;FOOTBALL.y=player.y+fy2*0.58;
-      FOOTBALL.vx=FOOTBALL.vy=0;FOOTBALL.state='idle';
-    }else{
-      /* body block: keep the ball out of the player, bounce fast ones off */
-      FOOTBALL.x=player.x+fx2*0.68;FOOTBALL.y=player.y+fy2*0.68;
-      if(FOOTBALL.vx*fx2+FOOTBALL.vy*fy2<0)reflect(FOOTBALL,fx2,fy2,0,0.45);
+  var fb=FOOTBALL;
+  if(fb.state!=='drib'&&fb.state!=='npc'){
+    var dF=Math.hypot(player.x-fb.x,player.y-fb.y);
+    var ballSp=Math.hypot(fb.vx,fb.vy);
+    var captureBlocked=!!heldBall()||
+      (typeof duel!=='undefined'&&duel.active)||
+      (typeof fduel!=='undefined'&&fduel.active&&fduel.phase!=='player');
+    if(!captureBlocked&&fb.touchCd<=0&&fb.z<0.85&&dF<1.08&&ballSp<10.5&&dF>0.01){
+      var fx2=(fb.x-player.x)/dF,fy2=(fb.y-player.y)/dF;
+      var inFront=fx2*(-Math.sin(player.yaw))+fy2*Math.cos(player.yaw)>-0.3;
+      var movingToward=playerVelX*fx2+playerVelY*fy2>1.2;
+      if(inFront||ballSp<2.6||movingToward){
+        fb.state='drib';fb.vz=0;fb.curve=0;fb.shotCurve=0;fb.trailT=0;
+        fb.vx=fb.vx*0.35+playerVelX*0.65;
+        fb.vy=fb.vy*0.35+playerVelY*0.65;
+        heroKick=Math.max(heroKick,0.35);
+        if(ballSp>2.2)thump(0.07,80);
+      }
+    }else if(dF<0.62&&fb.z<0.9&&dF>0.01){
+      var bx2=(fb.x-player.x)/dF,by2=(fb.y-player.y)/dF;
+      fb.x=player.x+bx2*0.62;fb.y=player.y+by2*0.62;
+      if(fb.vx*bx2+fb.vy*by2<0)reflect(fb,bx2,by2,0,0.45);
+      syncBall(fb);
     }
-    syncBall(FOOTBALL);
   }
   if(dribbleCd.cut>0)dribbleCd.cut-=dt;
   if(dribbleCd.step>0)dribbleCd.step-=dt;
@@ -2837,17 +3084,10 @@ function updateInteraction(dt,t){
   if(bbCd.spin>0)bbCd.spin-=dt;
   if(heroMove.kind){heroMove.t+=dt;if(heroMove.t>=heroMove.dur)heroMove.kind=null;}
   if(stepBurstT>0){
+    /* the anchor sways the ball while the foot circles it;
+       at the end it is knocked past and you burst after it */
     stepBurstT-=dt;
-    /* ball stays at the feet, swaying side to side, while the
-       foot circles it; then it is knocked past and burst after */
-    var sfx=-Math.sin(player.yaw),sfy=Math.cos(player.yaw);
-    var srx=Math.cos(player.yaw),sry=Math.sin(player.yaw);
-    var sway=Math.sin((0.82-stepBurstT)/0.82*Math.PI*2)*0.22*stepDir;
-    FOOTBALL.x=player.x+sfx*0.62+srx*sway;
-    FOOTBALL.y=player.y+sfy*0.62+sry*sway;
-    FOOTBALL.z=FOOTBALL.radius;FOOTBALL.vx=FOOTBALL.vy=FOOTBALL.vz=0;
-    FOOTBALL.state='idle';syncBall(FOOTBALL);
-    if(stepBurstT<=0)fireStepBurst();
+    if(stepBurstT<=0&&FOOTBALL.state==='drib')fireStepBurst();
   }
   updateDuel(dt,t);
   updateFootballDuel(dt,t);
@@ -3317,7 +3557,8 @@ function fPlaceBall(x,y){
   FOOTBALL.x=x;FOOTBALL.y=y;FOOTBALL.z=FOOTBALL.radius;
   FOOTBALL.vx=FOOTBALL.vy=FOOTBALL.vz=0;FOOTBALL.curve=0;
   FOOTBALL.state='idle';FOOTBALL.scored=false;FOOTBALL.goalArmed=true;
-  FOOTBALL.resetTimer=0;FOOTBALL.touchCd=0.4;syncBall(FOOTBALL);
+  FOOTBALL.resetTimer=0;FOOTBALL.touchCd=0;FOOTBALL.shotCurve=0;
+  FOOTBALL.cutT=0;FOOTBALL.pushT=0;FOOTBALL.trailT=0;syncBall(FOOTBALL);
 }
 function startFootballDuel(npc,target){
   ensureAudio();
@@ -3349,6 +3590,8 @@ function fNpcPossession(msg,say){
   duelPlacePlayer(28,74.8,Math.PI);
   FOOTBALL.state='npc';FOOTBALL.npcOwner=ZHANG;
   FOOTBALL.vx=FOOTBALL.vy=FOOTBALL.vz=0;FOOTBALL.resetTimer=0;
+  FOOTBALL.curve=0;FOOTBALL.shotCurve=0;FOOTBALL.trailT=0;
+  FOOTBALL.cutT=0;FOOTBALL.pushT=0;
   toast(msg||'章皓萎的球');
   npcSay(ZHANG,say||'看我怎么过你');
   showHint('章皓萎进攻：贴近他，按钮亮起时「断球」，他起脚时「封堵」');
@@ -3433,7 +3676,7 @@ function doFootballBlock(){
     var b=FOOTBALL;
     var kx=(ZHANG.x-player.x)/(dist||1),ky=(ZHANG.y-player.y)/(dist||1);
     b.x=ZHANG.x;b.y=ZHANG.y+0.6;b.z=0.7;
-    b.state='flying';b.scored=false;b.curve=0;
+    b.state='flying';b.scored=false;b.curve=0;b.shotCurve=0;b.trailT=0;b.touchCd=0.5;
     b.vx=kx*5.0-ky*2.0;b.vy=ky*5.0+kx*2.0;b.vz=1.8;
     fduel.phase='shot';fduel.shooter='npc';fduel.shotTimer=0;
     fduel.goalScored=false;fduel.npcShootT=-1;
@@ -3463,14 +3706,24 @@ function zhangShoot(){
   }
   b.x=ZHANG.x;b.y=ZHANG.y+0.7;b.z=b.radius;
   var hx=tx-b.x,hy=ty-b.y,D=Math.hypot(hx,hy);
-  var speed=Math.max(11,Math.min(20,7+D*0.55));
-  var angleDeg=D>13?14:(D>9?8:3.5);
+  var speed=Math.max(15,Math.min(27,10.5+D*0.72));
+  var angleDeg=D>13?15.5:(D>9?11.5:7.5);
   var angle=angleDeg*Math.PI/180;
+  var dirX=hx/D,dirY=hy/D;
+  var aimOff=Math.min(0.13,0.05+D*0.004);
+  var curveSign=ZHANG.x<28.6?1:-1;
+  var rot=-curveSign*aimOff,cosR=Math.cos(rot),sinR=Math.sin(rot);
+  var rdx=dirX*cosR-dirY*sinR,rdy=dirX*sinR+dirY*cosR;
+  dirX=rdx;dirY=rdy;
   b.state='flying';b.scored=false;b.goalArmed=true;b.resetTimer=0;
-  b.curve=(Math.random()-0.5)*0.15;
-  b.vx=hx/D*speed*Math.cos(angle);
-  b.vy=hy/D*speed*Math.cos(angle);
+  b.touchCd=0.55;b.cutT=0;b.pushT=0;
+  b.curve=curveSign*bananaOmega(aimOff,D/Math.max(4,speed*Math.cos(angle)));
+  b.shotCurve=b.curve;
+  b.trailT=1.0;
+  b.vx=dirX*speed*Math.cos(angle);
+  b.vy=dirY*speed*Math.cos(angle);
   b.vz=speed*Math.sin(angle);
+  spawnParticles(b.x,b.y,0.12,16,[0x4c8f3a,0x6fae58,0xb59a6a],1.8,2.4);
   fduel.phase='shot';fduel.shooter='npc';fduel.shotTimer=0;fduel.goalScored=false;
   ZHANG.jumpT=0.5;heroKick=0;
   thump(0.36,70);syncBall(b);
