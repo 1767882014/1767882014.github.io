@@ -104,6 +104,12 @@
   #contextBtn{background:rgba(180,90,20,.94);display:none;font-size:14px}
   @media (max-width:560px){#stickerHud{top:calc(env(safe-area-inset-top,0px) + 349px);font-size:11px}}
   @media (max-height:500px){#map{width:56px;height:134px}#stickerHud{top:calc(env(safe-area-inset-top,0px) + 200px)}}
+  /* busuanzi visit counter: small pill under the sticker badge,
+     invisible until real numbers arrive (load failure = stays hidden) */
+  #visitCounter{left:14px;top:calc(env(safe-area-inset-top,0px) + 305px);background:rgba(18,30,24,.45);border:1px solid rgba(255,255,255,.28);color:rgba(255,255,255,.92);font-size:11px;font-weight:600;letter-spacing:.5px;padding:6px 10px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .6s;backdrop-filter:blur(4px)}
+  #visitCounter.show{opacity:1}
+  @media (max-width:560px){#visitCounter{top:calc(env(safe-area-inset-top,0px) + 385px);font-size:10px;padding:5px 8px}}
+  @media (max-height:500px){#visitCounter{left:auto;right:12px;top:calc(env(safe-area-inset-top,0px) + 58px)}}
   #err{position:fixed;z-index:99;left:12px;right:12px;top:70px;display:none;background:rgba(140,20,20,.92);color:#fff;font-size:13px;line-height:1.5;padding:12px 14px;border-radius:10px;word-break:break-all}
 </style>
 </head>
@@ -142,6 +148,7 @@
 <button class="rbtn cB r0" id="sitBtn">坐下</button>
 <button class="rbtn cB r1" id="contextBtn">点歌</button>
 <button class="hud" id="stickerHud">奶娃贴纸 0/5</button>
+<div class="hud" id="visitCounter" aria-label="访问统计"><span id="busuanzi_container_site_pv">访问 <span id="busuanzi_value_site_pv">–</span> 次</span> · <span id="busuanzi_container_site_uv">访客 <span id="busuanzi_value_site_uv">–</span> 人</span></div>
 <div id="dialogue">
   <button id="dlgClose" aria-label="关闭对话">✕</button>
   <div id="dlgName">保安</div>
@@ -5471,6 +5478,22 @@ function animate(){
 }
 drawMap();
 animate();
+})();
+</script>
+<script async src="//busuanzi.ibruce.com/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script>
+/* reveal the visit counter only once busuanzi fills in real numbers;
+   if it is blocked or fails, the pill simply never appears */
+(function(){
+  var box=document.getElementById('visitCounter');
+  var pv=document.getElementById('busuanzi_value_site_pv');
+  if(!box||!pv)return;
+  var tries=0;
+  var timer=setInterval(function(){
+    tries++;
+    if(/\d/.test(pv.textContent||'')){box.classList.add('show');clearInterval(timer);}
+    else if(tries>=40)clearInterval(timer);
+  },500);
 })();
 </script>
 </body>
