@@ -16,7 +16,7 @@
   #title{top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;pointer-events:none}
   #title h1{font-size:19px;font-weight:700;letter-spacing:2px}
   #title p{font-size:11px;opacity:.92;margin-top:2px;letter-spacing:1px}
-  #map{top:calc(env(safe-area-inset-top,0px) + 58px);left:14px;width:62px;height:148px;border-radius:8px;background:rgba(20,34,28,.42);border:1px solid rgba(255,255,255,.35);pointer-events:none}
+  #map{top:calc(env(safe-area-inset-top,0px) + 58px);left:14px;width:84px;height:201px;border-radius:8px;background:rgba(20,34,28,.42);border:1px solid rgba(255,255,255,.35);pointer-events:none}
   #zone{left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);font-size:14px;font-weight:600;letter-spacing:3px;background:rgba(18,30,24,.45);padding:6px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
   #hint{left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 58px);font-size:12px;background:rgba(18,30,24,.5);padding:7px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;transition:opacity 1.2s}
   #btns{top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;flex-direction:row;gap:7px}
@@ -26,8 +26,23 @@
   .btn:active{background:rgba(46,90,60,.75)}
   #joyBase{position:fixed;z-index:10;left:22px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 34px);width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.5);touch-action:none}
   #joyKnob{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.55);border:1.5px solid rgba(255,255,255,.8);transform:translate(-50%,-50%);pointer-events:none}
-  #sprint{position:fixed;z-index:10;right:26px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 52px);width:76px;height:76px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(18,30,24,.45);color:#fff;font-size:14px;font-weight:700;letter-spacing:2px;touch-action:none;cursor:pointer}
-  #sprint.on{background:rgba(200,90,40,.75)}
+  /* right-hand controls: two neat columns, one size, even gaps.
+     Column A (right edge): 跑 / 跳 / 射门·投篮·拿球 / 对话
+     Column B: 花式·防守 moves stacked above each other */
+  :root{--safeB:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));--rb:64px;--rgap:12px;--rpad:18px}
+  @media (max-height:500px){:root{--rb:56px;--rgap:10px;--rpad:14px}}
+  @media (max-width:420px) and (min-height:501px){:root{--rb:60px;--rgap:10px;--rpad:14px}}
+  .rbtn{position:fixed;z-index:11;width:var(--rb);height:var(--rb);padding:4px;border-radius:50%;border:2px solid rgba(255,255,255,.72);color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;line-height:1.2;touch-action:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.32);text-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .rbtn:active{transform:scale(.93)}
+  .rbtn.cd{opacity:.42}
+  .cA{right:var(--rpad)}
+  .cB{right:calc(var(--rpad) + var(--rb) + var(--rgap))}
+  .r0{bottom:calc(var(--safeB) + var(--rpad))}
+  .r1{bottom:calc(var(--safeB) + var(--rpad) + var(--rb) + var(--rgap))}
+  .r2{bottom:calc(var(--safeB) + var(--rpad) + var(--rb) + var(--rgap) + var(--rb) + var(--rgap))}
+  .r3{bottom:calc(var(--safeB) + var(--rpad) + var(--rb) + var(--rgap) + var(--rb) + var(--rgap) + var(--rb) + var(--rgap))}
+  #sprint{background:rgba(18,30,24,.5);font-size:17px}
+  #sprint.on{background:rgba(200,90,40,.8)}
   #rotate{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 64px);display:none;font-size:13px;font-weight:600;letter-spacing:1px;background:rgba(18,30,24,.55);padding:8px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
   #score{left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 10px);display:flex;align-items:center;gap:8px;background:rgba(18,30,24,.55);padding:6px 8px 6px 14px;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:1px;white-space:nowrap;backdrop-filter:blur(4px)}
   #score button{border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;cursor:pointer;letter-spacing:1px}
@@ -36,26 +51,25 @@
   @keyframes scorePop{40%{transform:translateX(-50%) scale(1.14)}}
   #toast{left:50%;top:23%;transform:translate(-50%,-50%) scale(.85);font-size:34px;font-weight:800;letter-spacing:4px;color:#ffd75e;text-shadow:0 2px 14px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;white-space:nowrap}
   #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  #action{position:fixed;z-index:11;right:26px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 142px);width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(217,106,40,.88);color:#fff;font-size:16px;font-weight:800;letter-spacing:2px;touch-action:none;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);display:none}
-  #action.charging{background:rgba(200,50,35,.92);transform:scale(.93)}
-  #drop{position:fixed;z-index:11;right:194px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 62px);width:56px;height:56px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);background:rgba(18,30,24,.5);color:#fff;font-size:13px;font-weight:700;letter-spacing:1px;touch-action:none;cursor:pointer;display:none}
-  .dribbleBtn{position:fixed;z-index:11;right:118px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,120,110,.9);color:#fff;font-size:14px;font-weight:800;letter-spacing:1px;touch-action:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.32);display:none}
-  #moveCut{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 142px)}
-  #moveStep{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 218px);background:rgba(110,60,160,.9)}
-  #bbCut{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 142px);background:rgba(217,106,40,.92);font-size:13px;line-height:1.25}
-  #bbSpin{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 218px);background:rgba(180,40,60,.92);font-size:13px;line-height:1.25}
+  #action{background:rgba(217,106,40,.92);font-size:16px;display:none}
+  #action.charging{background:rgba(200,50,35,.95);transform:scale(.93)}
+  #drop{background:rgba(18,30,24,.55);display:none}
+  .dribbleBtn{display:none}
+  #moveCut{background:rgba(20,120,110,.92)}
+  #moveStep{background:rgba(110,60,160,.92)}
+  #moveRainbow{background:linear-gradient(155deg,#e83a6a,#f08a24 48%,#2e9e6b 95%);font-size:13px}
+  #bbCut{background:rgba(217,106,40,.92);font-size:13px}
+  #bbSpin{background:rgba(180,40,60,.92);font-size:13px}
+  #bbBehind{background:rgba(20,120,110,.94);font-size:13px}
+  #sitBtn{background:rgba(138,106,72,.95);display:none}
   #btnDuelEnd{display:none;background:rgba(217,106,40,.85)!important}
-  #jumpBtn{position:fixed;z-index:11;right:118px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 48px);width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(232,160,32,.92);color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;touch-action:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.32);text-shadow:0 1px 3px rgba(0,0,0,.4)}
-  #jumpBtn:active{transform:scale(.93);background:rgba(245,180,50,.95)}
-  .defBtn{position:fixed;z-index:11;right:118px;width:68px;height:68px;border-radius:50%;border:2px solid rgba(255,255,255,.75);color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;touch-action:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.32);display:none}
-  #stealBtn{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 142px);background:rgba(20,140,90,.92)}
-  #blockBtn{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 218px);background:rgba(150,45,140,.92)}
-  .defBtn.cd{opacity:.42}
+  #jumpBtn{background:rgba(232,160,32,.94);font-size:17px}
+  #jumpBtn:active{background:rgba(245,180,50,.97)}
+  .defBtn{display:none}
+  #stealBtn{background:rgba(20,140,90,.94)}
+  #blockBtn{background:rgba(150,45,140,.94)}
   .defBtn.hot{border-color:#ffe45e;box-shadow:0 0 0 3px rgba(255,228,94,.75),0 4px 16px rgba(0,0,0,.35);transform:scale(1.07)}
-  .defBtn:active{transform:scale(.93)}
-  .dribbleBtn.cd{opacity:.42}
-  .dribbleBtn:active{transform:scale(.93)}
-  #talkBtn{position:fixed;z-index:11;right:26px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 234px);width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(30,74,140,.9);color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;touch-action:none;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);display:none}
+  #talkBtn{background:rgba(30,74,140,.92);display:none}
   #talkBtn:active{background:rgba(46,110,190,.95)}
   #dialogue{position:fixed;z-index:12;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 168px);width:min(540px,calc(100vw - 36px));background:rgba(14,24,34,.88);border:1.5px solid rgba(255,255,255,.4);border-radius:16px;padding:14px 16px 12px;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.45);backdrop-filter:blur(6px);display:none}
   #dlgName{display:inline-block;background:#1e4a8c;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:800;letter-spacing:2px;margin-bottom:8px}
@@ -77,7 +91,7 @@
   @media (max-width:560px){
     #title h1{font-size:16px}
     #title p{font-size:10px}
-    #map{top:calc(env(safe-area-inset-top,0px) + 150px);width:52px;height:124px}
+    #map{top:calc(env(safe-area-inset-top,0px) + 150px);width:80px;height:191px}
     #btns{left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 100px);justify-content:center;gap:5px}
     .btn{min-width:0;flex:1;height:36px;padding:0 4px;font-size:12px;letter-spacing:0}
     #score{font-size:11px;gap:4px;padding:5px 6px 5px 10px;letter-spacing:0}
@@ -86,6 +100,10 @@
     #viewBtn{min-width:96px;height:44px;font-size:13px}
     #rotate{top:calc(env(safe-area-inset-top,0px) + 148px);font-size:12px}
   }
+  #stickerHud{left:14px;top:calc(env(safe-area-inset-top,0px) + 267px);background:rgba(18,30,24,.55);border:1px solid rgba(255,215,94,.65);color:#ffe9a8;font-size:12px;font-weight:700;letter-spacing:1px;padding:6px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(4px)}
+  #contextBtn{background:rgba(180,90,20,.94);display:none;font-size:14px}
+  @media (max-width:560px){#stickerHud{top:calc(env(safe-area-inset-top,0px) + 349px);font-size:11px}}
+  @media (max-height:500px){#map{width:56px;height:134px}#stickerHud{top:calc(env(safe-area-inset-top,0px) + 200px)}}
   #err{position:fixed;z-index:99;left:12px;right:12px;top:70px;display:none;background:rgba(140,20,20,.92);color:#fff;font-size:13px;line-height:1.5;padding:12px 14px;border-radius:10px;word-break:break-all}
 </style>
 </head>
@@ -93,7 +111,7 @@
 <div id="stage">
 <div id="game"></div>
 <div class="hud" id="title"><h1>郑州新奇中学</h1><p>自由行走 · 从小门出发</p></div>
-<canvas class="hud" id="map" width="124" height="296"></canvas>
+<canvas class="hud" id="map" width="248" height="592"></canvas>
 <div class="hud" id="btns">
   <button class="btn" id="btnRotate">横屏</button>
   <button class="btn" id="btnDusk">黄昏</button>
@@ -108,17 +126,22 @@
 <div class="hud" id="zone">小门</div>
 <div id="joyBase"><div id="joyKnob"></div></div>
 <button id="viewBtn">第一人称</button>
-<button id="sprint">快跑</button>
-<button id="action">拿球</button>
-<button id="drop">放下</button>
-<button class="dribbleBtn" id="moveCut">变向</button>
-<button class="dribbleBtn" id="moveStep">踩单车</button>
-<button class="dribbleBtn" id="bbCut">变向运球</button>
-<button class="dribbleBtn" id="bbSpin">转身过人</button>
-<button id="jumpBtn">跳跃</button>
-<button class="defBtn" id="stealBtn">断球</button>
-<button class="defBtn" id="blockBtn">盖帽</button>
-<button id="talkBtn">对话</button>
+<button class="rbtn cA r0" id="sprint">跑</button>
+<button class="rbtn cA r1" id="jumpBtn">跳</button>
+<button class="rbtn cA r2" id="action">拿球</button>
+<button class="rbtn cA r2" id="talkBtn">对话</button>
+<button class="rbtn cB r0 dribbleBtn" id="moveCut">变向</button>
+<button class="rbtn cB r1 dribbleBtn" id="moveStep">踩单车</button>
+<button class="rbtn cB r2 dribbleBtn" id="moveRainbow">彩虹过人</button>
+<button class="rbtn cB r0 dribbleBtn" id="bbCut">变向运球</button>
+<button class="rbtn cB r1 dribbleBtn" id="bbSpin">转身过人</button>
+<button class="rbtn cB r3 dribbleBtn" id="bbBehind">背后运球</button>
+<button class="rbtn cB r2" id="drop">放下</button>
+<button class="rbtn cB r0 defBtn" id="stealBtn">断球</button>
+<button class="rbtn cB r1 defBtn" id="blockBtn">盖帽</button>
+<button class="rbtn cB r0" id="sitBtn">坐下</button>
+<button class="rbtn cB r1" id="contextBtn">点歌</button>
+<button class="hud" id="stickerHud">奶娃贴纸 0/5</button>
 <div id="dialogue">
   <button id="dlgClose" aria-label="关闭对话">✕</button>
   <div id="dlgName">保安</div>
@@ -192,6 +215,9 @@ MAT.asphalt.map=noiseTex('#4e4f53',['#424347','#5b5c60','#66676b'],1500); MAT.as
 /* map coords: x=east, y=north, z=up -> three (x, z, -y) */
 var colliders=[];
 function collide(x,y,w,d){colliders.push({x1:x-w/2,x2:x+w/2,y1:y-d/2,y2:y+d/2});}
+function collideZ(x,y,w,d,z1,z2){
+  colliders.push({x1:x-w/2,x2:x+w/2,y1:y-d/2,y2:y+d/2,z1:z1,z2:z2});
+}
 var unitBox=new THREE.BoxGeometry(1,1,1);
 function box(x,y,z,w,d,h,mat,opts){
   opts=opts||{};
@@ -250,6 +276,9 @@ var gateBarI=new Instancer(unitBox,MAT.blackMetal,false);
 var lampPoleI=new Instancer(new THREE.CylinderGeometry(0.07,0.09,1,8),MAT.metal);
 var lampHeadI=new Instancer(new THREE.SphereGeometry(0.3,12,10),lampMat,false);
 var hedgeI=new Instancer(unitBox,MAT.hedge);
+var deskI=new Instancer(unitBox,M(0xc9a06a,0.75),false);
+var chairI=new Instancer(unitBox,M(0x3a6ab0,0.8),false);
+var tableI=new Instancer(unitBox,M(0xf0ece2,0.7),false);
 var seed=11; function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
 
 /* ---------- ground & roads ---------- */
@@ -286,10 +315,207 @@ function pitchedRoof(cx,cy,w,d,z,h,mat){
   g.computeVertexNormals();
   var m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;scene.add(m);
 }
-function building(cx,cy,w,d,floors,wallMat,roofType,doorSide){
+
+/* ---------- enterable south teaching building ----------
+   Footprint x[-37,37] y[-134.5,-117.5]; accessible centre x[-24,24]:
+   lobby + corridor, 3 classrooms north, 广播站 west, 食堂 east,
+   stairs west of the lobby up to a second floor of classrooms. */
+var INTERIOR_DOORS=[];
+function makeSign(text,x,y,z,w,faceNorth,bg,fg){
+  var c=document.createElement('canvas');c.width=512;c.height=128;
+  var g=c.getContext('2d');
+  g.fillStyle=bg||'#1e4a8c';g.fillRect(0,0,512,128);
+  g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=6;g.strokeRect(8,8,496,112);
+  g.fillStyle=fg||'#fff';
+  g.font='bold 58px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillText(text,256,68);
+  var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(w,w/4),
+    new THREE.MeshStandardMaterial({map:t,roughness:0.7}));
+  m.position.set(x,z,-y);
+  if(faceNorth)m.rotation.y=Math.PI;
+  scene.add(m);return m;
+}
+function buildInterior(cx,cy,w,d,wallMat){
+  var x1=cx-w/2,x2=cx+w/2,y1=cy-d/2,y2=cy+d/2;   /* -37,37,-134.5,-117.5 */
+  var inner=M(0xf3ead8,0.92),innerBlue=M(0xdce8f2,0.92),
+      floorMat=M(0xcac2b2,0.9),ceilMat=M(0xf6f4ee,0.95),
+      wood=M(0x8a6a48,0.8),boardGreen=M(0x24513e,0.85);
+  function iwall(x,y,z,ww,dd,h,mat){
+    var m=box(x,y,z,ww,dd,h,mat||inner,{cast:false});
+    collideZ(x,y,ww,dd,z-h/2,z+h/2);
+    return m;
+  }
+  function slab(x,y,z,ww,dd,mat){
+    return box(x,y,z,ww,dd,0.18,mat||ceilMat,{cast:false});
+  }
+  /* exterior shell with a south entrance gap */
+  iwall((x1-2.3)/2,y1,5.4,-2.3-x1,0.4,10.8,wallMat);
+  iwall((2.3+x2)/2,y1,5.4,x2-2.3,0.4,10.8,wallMat);
+  box(0,y1,7.1,4.6,0.4,7.4,wallMat,{cast:false});       /* lintel over door */
+  iwall(0,y2,5.4,w,0.4,10.8,wallMat);
+  iwall(x1,cy,5.4,0.4,d,10.8,wallMat);
+  iwall(x2,cy,5.4,0.4,d,10.8,wallMat);
+  /* ground floor + wing floors */
+  box(cx,cy,0.03,w,d,0.06,floorMat,{cast:false});
+  box(0,-128.75,0.07,48,2.5,0.04,M(0xb8c8d8,0.9),{cast:false}); /* corridor runner */
+  /* accessible-centre end walls */
+  iwall(-24,cy,3.6,0.35,d,7.2,inner);
+  iwall(24,cy,3.6,0.35,d,7.2,inner);
+  /* second-floor slab (stair opening west of the lobby) */
+  slab(-15.25,-123.75,3.51,17.5,12.5);
+  slab(10.3,-123.75,3.51,27.4,12.5);
+  slab(-4.95,-122.5,3.51,3.1,10);
+  slab(-15.25,-132.25,3.51,17.5,4.5);
+  slab(10.3,-132.25,3.51,27.4,4.5);
+  /* ceiling over the accessible centre */
+  slab(0,cy,7.29,48,d);
+  /* partitions, both floors */
+  [0,3.6].forEach(function(fz){
+    var zc=fz+1.8;
+    /* north classroom wall with three door gaps */
+    [[-24,-16.8],[-15.2,-0.8],[0.8,15.2],[16.8,24]].forEach(function(seg){
+      iwall((seg[0]+seg[1])/2,-127.5,zc,seg[1]-seg[0],0.3,3.6,inner);
+    });
+    /* classroom dividers */
+    iwall(-8,-122.5,zc,0.3,10,3.6,innerBlue);
+    iwall(8,-122.5,zc,0.3,10,3.6,innerBlue);
+    if(fz===0){
+      /* south rooms: 广播站 door, lobby opening, 食堂 door */
+      [[-24,-18.8],[-17.2,-1],[1,15.2],[16.8,24]].forEach(function(seg){
+        iwall((seg[0]+seg[1])/2,-130,zc,seg[1]-seg[0],0.3,3.6,inner);
+      });
+    }else{
+      iwall(0,-130,zc,48,0.3,3.6,inner);
+      /* stair-opening railings */
+      iwall(-6.5,-129.1,fz+0.55,0.12,1.8,1.1,MAT.metal);
+      iwall(-3.4,-129.1,fz+0.55,0.12,1.8,1.1,MAT.metal);
+    }
+    /* classroom door panels, ajar */
+    [-16,0,16].forEach(function(dx){
+      var door=box(dx-0.75,-127.15,fz+1.35,1.5,0.07,2.7,wood,{cast:false});
+      door.rotation.y=0.5;
+    });
+    makeSign('教室',-16,-127.72,fz+2.95,1.7,false);
+    makeSign('教室',0,-127.72,fz+2.95,1.7,false);
+    makeSign('教室',16,-127.72,fz+2.95,1.7,false);
+  });
+  makeSign('广播站',-18,-129.78,2.95,2.2,true,'#7a2a6e');
+  makeSign('食堂',16,-129.78,2.95,2.2,true,'#b05a20');
+  makeSign('好好学习 · 天天向上',0,-127.68,2.9,5.2,false,'#8c2a2a');
+  /* classrooms: blackboard, teacher desk, desk/chair rows */
+  [0,3.6].forEach(function(fz){
+    [-16,0,16].forEach(function(rcx){
+      var bb=box(rcx-7.7,-122.5,fz+1.75,0.12,6.4,1.7,boardGreen,{cast:false});
+      makeSign(fz===0?'语文 · 数学 · 英语':'物理 · 化学 · 生物',
+        rcx-7.6,-122.5,fz+1.78,4.6,false,'#24513e','#e8f2e8')
+        .rotation.y=Math.PI/2;
+      deskI.add(rcx-6.2,-122.5,fz+0.42,0.8,1.9,0.84);
+      for(var r=0;r<3;r++)for(var cix=0;cix<3;cix++){
+        var dx=rcx-3.6+cix*3.4,dy=-125.6+r*3.1;
+        deskI.add(dx,dy,fz+0.38,0.68,1.15,0.76);
+        chairI.add(dx+0.75,dy,fz+0.26,0.5,0.55,0.52);
+        chairI.add(dx+1.02,dy,fz+0.62,0.09,0.55,0.75);
+        collideZ(dx,dy,0.75,1.2,fz,fz+1);
+      }
+    });
+  });
+  /* stairs west of the lobby, rising north */
+  for(var si=0;si<12;si++){
+    var sy=-133.75+si*0.5,sz=(si+1)*0.3;
+    box(-4.8,sy,sz/2,2.8,0.52,sz,MAT.conc,{cast:false});
+  }
+  var rail=box(-3.45,-131,2.35,0.09,6.4,0.09,MAT.metal,{cast:false});
+  rail.rotation.x=-0.54;
+  makeSign('二楼',-4.8,-130.25,2.95,1.5,false);
+  /* lobby plants + notice board */
+  [-2.6,2.6].forEach(function(px){
+    cyl(px,-133.6,0.35,0.32,0.7,M(0xa85f4c,0.85),{cast:false});
+    sphere(px,-133.6,1.15,0.5,MAT.hedge);
+  });
+  box(-10,-127.68,1.8,4.4,0.08,1.5,M(0x2a5fa8,0.85),{cast:false});
+  makeSign('通知栏',-10,-127.6,1.85,2.4,false,'#2a5fa8');
+  /* 广播站: desk, mic, speakers, ON AIR */
+  deskI.add(-18,-133.3,0.45,4.6,0.9,0.9);
+  collideZ(-18,-133.3,4.7,1.0,0,1.1);
+  chairI.add(-18,-132.4,0.3,0.55,0.55,0.6);
+  cyl(-18,-133.2,1.25,0.035,0.75,MAT.blackMetal,{cast:false});
+  sphere(-18,-133.2,1.68,0.11,M(0x22242a,0.6));
+  [-21.5,-14.5].forEach(function(sx){
+    box(sx,-133.9,2.5,0.7,0.4,1.0,M(0x22242a,0.7),{cast:false});
+    cyl(sx,-133.65,2.5,0.2,0.08,M(0x55565c,0.6),{cast:false})
+      .rotation.x=Math.PI/2;
+  });
+  makeSign('ON AIR · 校园广播',-18,-134.25,2.7,3.6,true,'#b02a2a');
+  box(-22.5,-131.5,0.9,1.6,0.7,1.8,wood,{cast:false});
+  /* 食堂: serving counter, menu, tables */
+  box(16,-133.55,0.55,13,0.9,1.1,MAT.frame,{cast:false});
+  collideZ(16,-133.55,13.1,1.0,0,1.3);
+  box(16,-133.55,1.45,13,0.08,0.7,glassMat,{cast:false});
+  [11,14,17,20].forEach(function(fx,i){
+    box(fx,-133.55,1.18,1.7,0.6,0.14,
+      M([0xb05a30,0xe8d8a8,0x7ab648,0xd8734a][i],0.7),{cast:false});
+  });
+  makeSign('今日菜单 · 红烧肉 面条 鸡腿饭 奶茶',16,-134.25,2.75,6.4,true,'#b05a20');
+  [10.5,14,17.5,21].forEach(function(tx){
+    tableI.add(tx,-131.7,0.4,2.2,1.0,0.8);
+    chairI.add(tx-0.6,-130.85,0.28,0.52,0.5,0.56);
+    chairI.add(tx+0.6,-130.85,0.28,0.52,0.5,0.56);
+    chairI.add(tx-0.6,-132.55,0.28,0.52,0.5,0.56);
+    chairI.add(tx+0.6,-132.55,0.28,0.52,0.5,0.56);
+    collideZ(tx,-131.7,2.3,1.1,0,1);
+  });
+  /* ceiling light panels + interior point lights */
+  var lightMat=new THREE.MeshStandardMaterial({color:0xfff6dd,
+    emissive:0xffe9b8,emissiveIntensity:1.5,roughness:0.4});
+  [[0,-131.5,3.45],[-16,-128.7,3.45],[16,-128.7,3.45],[-18,-132,3.45],
+   [16,-132,3.45],[0,-128.7,7.05],[-16,-122.5,7.05],[16,-122.5,7.05]
+  ].forEach(function(p,i){
+    box(p[0],p[1],p[2],2.4,0.7,0.08,lightMat,{cast:false});
+    if(i%2===1)return;
+    var pl=new THREE.PointLight(0xfff0d0,70,20,1.8);
+    pl.position.set(p[0],p[2]-0.25,-p[1]);
+    scene.add(pl);
+  });
+  /* entrance canopy, steps, auto-opening double doors */
+  box(0,y1-1.7,3.8,7.6,3.6,0.22,MAT.roof);
+  cyl(-3.4,y1-3.1,1.9,0.11,3.8,MAT.metal);
+  cyl(3.4,y1-3.1,1.9,0.11,3.8,MAT.metal);
+  for(var s=0;s<3;s++)
+    box(0,y1-(1.0+s*0.55),0.3-s*0.1,6.4,0.6,0.2,MAT.conc,{cast:false});
+  makeSign('教学楼',0,y1-0.28,4.35,3.4,false,'#8c2a2a');
+  [-1,1].forEach(function(sx){
+    var pivot=new THREE.Group();
+    pivot.position.set(sx*2.25,0,-y1);
+    scene.add(pivot);
+    var panel=new THREE.Mesh(unitBox,M(0x5a7a9e,0.35,0.3));
+    panel.scale.set(2.2,3.3,0.1);
+    panel.position.set(-sx*1.1,1.65,0);
+    panel.castShadow=true;
+    pivot.add(panel);
+    var glass=new THREE.Mesh(unitBox,glassMat);
+    glass.scale.set(1.7,1.9,0.05);
+    glass.position.set(-sx*1.1,2.05,sx*0.04);
+    pivot.add(glass);
+    INTERIOR_DOORS.push({pivot:pivot,side:sx,open:0});
+  });
+}
+function updateInteriorDoors(dt){
+  var near=Math.hypot(player.x-0,player.y+134.5)<4.6;
+  INTERIOR_DOORS.forEach(function(d){
+    var target=near?1:0;
+    d.open+=(target-d.open)*Math.min(1,dt*5);
+    d.pivot.rotation.y=d.side*d.open*1.85;
+  });
+}
+function building(cx,cy,w,d,floors,wallMat,roofType,doorSide,interior){
   var fh=3.6,h=floors*fh;
-  box(cx,cy,h/2,w,d,h,wallMat,{collide:true});
-  box(cx,cy,0.55,w+0.3,d+0.3,1.1,MAT.brick,{cast:false});
+  if(interior)buildInterior(cx,cy,w,d,wallMat);
+  else{
+    box(cx,cy,h/2,w,d,h,wallMat,{collide:true});
+    box(cx,cy,0.55,w+0.3,d+0.3,1.1,MAT.brick,{cast:false});
+  }
   box(cx,cy,h+0.18,w+0.5,d+0.5,0.36,MAT.conc);
   if(roofType==='pitched')pitchedRoof(cx,cy,w,d,h+0.3,3.1,MAT.redTile);
   else box(cx,cy,h+0.65,w+0.7,d+0.7,0.6,roofType==='dark'?MAT.darkRoof:MAT.roof);
@@ -315,6 +541,7 @@ function building(cx,cy,w,d,floors,wallMat,roofType,doorSide){
     }
   }
   /* door + canopy + steps on doorSide */
+  if(interior)return;
   var ex,ey;
   if(longX){ex=cx;ey=cy+doorSide*(d/2+0.1);
     box(ex,ey,1.7,4.6,0.24,3.4,MAT.frame,{cast:false});
@@ -334,7 +561,7 @@ function building(cx,cy,w,d,floors,wallMat,roofType,doorSide){
     for(var s2=0;s2<3;s2++)box(ex+doorSide*(1.0+s2*0.55),ey,0.3-s2*0.1,0.6,6.4,0.2,MAT.conc,{cast:false});
   }
 }
-building(0,-126,74,17,3,MAT.beige,'pitched',-1);
+building(0,-126,74,17,3,MAT.beige,'pitched',-1,true);
 building(-22,-148,34,15,3,MAT.beige,'pitched',-1);
 building(20,-148,34,15,3,MAT.beige,'pitched',-1);
 building(0,-100,76,18,4,MAT.wall,'dark',-1);
@@ -471,7 +698,7 @@ function hoop(x,y,dir){
   box(x,(boardY+rimY)/2,3.02,0.09,Math.abs(boardY-rimY),0.06,MAT.orange,{cast:false});
   var net=new THREE.Mesh(hoopNetGeo,hoopNetMat);
   net.position.set(x,2.83,-rimY);scene.add(net);
-  HOOPS.push({x:x,rimY:rimY,boardY:boardY,poleX:x,poleY:y});
+  HOOPS.push({x:x,rimY:rimY,boardY:boardY,poleX:x,poleY:y,board:board,rim:rim,net:net,shakeT:0});
 }
 var COURTS=[];
 function basketball(cx,cy){
@@ -483,7 +710,9 @@ function basketball(cx,cy){
 }
 /* courtside bench (seat, backrest, legs, a sports bag on some) */
 var benchMat=M(0x8a6a48,0.8),bagMat=M(0x24355e,0.85);
+var BENCHES=[];
 function bench(x,y,faceDir,withBag){
+  BENCHES.push({x:x,y:y,faceDir:faceDir,withBag:!!withBag});
   box(x,y,0.46,0.45,3.2,0.09,benchMat);
   box(x-faceDir*0.24,y,0.82,0.07,3.2,0.5,benchMat);
   [-1.35,0,1.35].forEach(function(off){
@@ -1084,7 +1313,7 @@ function makeBallNpc(cfg){
     group:group,body:body,head:head,torso:torso,armL:armL,armR:armR,
     legL:legL,legR:legR,yaw:Math.PI/2,phase:cfg.phase,talked:0,collider:collider,
     diff:cfg.diff,
-    stun:0,jumpT:0,walkPhase:0,moving:false,sayT:0,
+    stun:0,jumpT:0,walkPhase:0,moving:false,sayT:0,passT:0,catchT:0,
     sayCanvas:sayCanvas,sayTex:sayTex,saySprite:saySprite};
 }
 var BIG_B=makeBallNpc({id:'dabige',name:'大B哥',x:34.2,y:-38,bulk:1.02,height:1.04,
@@ -1096,7 +1325,7 @@ var SMALL_B=makeBallNpc({id:'xiaobige',name:'小B哥',x:34.2,y:-34.7,bulk:0.93,h
 var ZHANG=makeBallNpc({id:'zhanghao',name:'章皓萎',x:41.8,y:69.5,bulk:0.98,height:1.0,
   number:'10',phase:2.9,skin:0xe8b48f,jersey:0x1e6fd8,shorts:0xf2f2f2,
   shoe:0x22242a,sleeve:true,headband:false,
-  diff:{defSpeed:4.9,block:0.3,make:-0.04,atkSpeed:4.0,shootT:3.4,stun:1.0,steal:0.18}});
+  diff:{defSpeed:4.9,make:-0.04,atkSpeed:4.0,shootT:3.4,stun:1.0,steal:0.18}});
 var BALL_NPCS=[BIG_B,SMALL_B,ZHANG];
 var OPP=BIG_B;   /* current basketball duel opponent */
 function npcSay(npc,text,secs){
@@ -1119,6 +1348,7 @@ function oppSay(text,secs){npcSay(OPP,text,secs);}
 
 /* ---------- protagonist: 奶娃 (one-piece pear body, huge cream belly) ---------- */
 var heroKick=0;
+var sitting=false,sitBlend=0,sitYaw=0;
 var HERO=(function(){
   var group=new THREE.Group();scene.add(group);
   var body=new THREE.Group();group.add(body);
@@ -1192,19 +1422,20 @@ var HERO=(function(){
   }
   var legL=leg(-1),legR=leg(1);
   return {group:group,body:body,core:core,belly:belly,head:head,mouth:mouth,
-          armL:armL,armR:armR,legL:legL,legR:legR};
+          armL:armL,armR:armR,legL:legL,legR:legR,
+          mats:{yellow:yellow,cream:cream}};
 })();
 function updateHero(dt,t){
   var h=HERO;
-  h.group.position.set(player.x,player.groundH+player.jumpH,-player.y);
-  h.group.rotation.y=player.yaw+Math.PI;
+  h.group.position.set(player.x,player.groundH+player.jumpH+sitBlend*0.30,-player.y);
+  h.group.rotation.y=((sitting||sitBlend>0.5)?sitYaw:player.yaw)+Math.PI;
   var speedNow=playerMoving?((sprinting||keys['shift'])?9.5:5.0):0;
   var phase=player.bob;
   var holding=typeof BASKETBALLS!=='undefined'&&!!heldBall();
   /* idle belly-laugh every few seconds: hands clutch the belly,
      head tips back, mouth opens wider, whole pear rocks */
   var laugh=0;
-  if(!playerMoving&&!holding&&!charging){
+  if(!playerMoving&&!holding&&!charging&&!sitting){
     var cyc=t%7;
     if(cyc>1&&cyc<3)laugh=Math.sin((cyc-1)/2*Math.PI);
   }
@@ -1215,7 +1446,7 @@ function updateHero(dt,t){
     +Math.sin(t*10)*0.05*laugh
     +(player.stunT>0?Math.sin(t*17)*0.09*Math.min(1,player.stunT*2):0);
   var squash=player.landT>0?Math.sin(Math.min(1,player.landT/0.22)*Math.PI):0;
-  h.body.scale.set(1+squash*0.13,1-squash*0.18,1+squash*0.13);
+  h.body.scale.set(1+squash*0.13,(1-squash*0.18)*(1-0.10*sitBlend),1+squash*0.13);
   h.body.position.y=(playerMoving?Math.abs(Math.sin(phase))*(speedNow>6?0.09:0.055):0)
     +Math.abs(Math.sin(t*10))*0.035*laugh;
   var jiggle=playerMoving?Math.sin(phase-0.7)*0.055:Math.sin(t*1.6)*0.016;
@@ -1223,6 +1454,8 @@ function updateHero(dt,t){
   h.belly.scale.set(0.98*(1+jiggle),1.38*(1-jiggle*0.6),0.64*(1+jiggle));
   h.head.rotation.x=-player.pitch*0.32-0.24*laugh;
   h.head.rotation.z=playerMoving?Math.sin(phase)*0.06:Math.sin(t*10)*0.04*laugh;
+  h.head.rotation.y=sitBlend>0.01
+    ?Math.max(-0.7,Math.min(0.7,wrapAngle(player.yaw-sitYaw)))*sitBlend:0;
   h.mouth.scale.set(1+0.22*laugh,1+0.38*laugh,1);
   /* arms & legs */
   if(heroKick>0)heroKick=Math.max(0,heroKick-dt*2.6);
@@ -1291,6 +1524,72 @@ function updateHero(dt,t){
       h.armL.rotation.x=-1.05;h.armR.rotation.x=-1.05;
       h.armL.rotation.z=-0.15;h.armR.rotation.z=0.15;
       h.legL.rotation.x=0.65*mEnv;h.legR.rotation.x=-0.65*mEnv;
+    }else if(heroMove.kind==='layup'){
+      var raise=smooth01(0.55,0.85,mp);
+      h.armR.rotation.x=-0.8-1.9*raise;h.armR.rotation.z=0.42-0.25*raise;
+      h.armL.rotation.x=-0.6+0.9*raise;h.armL.rotation.z=-0.42-0.3*raise;
+      h.legR.rotation.x=-0.2-0.75*raise;h.legL.rotation.x=0.45*raise;
+      h.body.rotation.x=0.14*raise;h.body.position.y+=0.04*mEnv;
+      h.head.rotation.x+=-0.35*raise;
+    }else if(heroMove.kind==='jumpshot'){
+      /* crouch, rise with the ball overhead, wrist-snap release,
+         then a soft landing crouch */
+      var jt=heroMove.t;
+      var crouch=jt<0.2?Math.sin(jt/0.2*Math.PI/2):Math.max(0,1-(jt-0.2)/0.14);
+      crouch=Math.max(crouch,smooth01(0.95,1.04,jt)*0.75);
+      var jRaise=smooth01(0.2,0.48,jt),wrist=smooth01(0.5,0.64,jt);
+      h.body.position.y-=0.14*crouch;
+      h.body.scale.y*=1-0.16*crouch;
+      h.body.rotation.x=0.18*crouch-0.05*jRaise;
+      h.legL.rotation.x=0.55*crouch+0.4*jRaise*(1-wrist);
+      h.legR.rotation.x=0.55*crouch-0.55*jRaise*(1-wrist);
+      h.armL.rotation.x=-0.9-1.5*jRaise+0.55*wrist;
+      h.armR.rotation.x=-0.9-1.85*jRaise+0.9*wrist;
+      h.armL.rotation.z=-0.35+0.18*jRaise;
+      h.armR.rotation.z=0.35-0.18*jRaise;
+      h.head.rotation.x+=-0.3*jRaise;
+    }else if(heroMove.kind==='dunk'){
+      var dRaise=smooth01(0.35,0.62,mp),dHang=smooth01(0.62,0.78,mp);
+      h.armR.rotation.x=-0.8-2.0*dRaise+0.35*dHang;
+      h.armR.rotation.z=0.42-0.3*dRaise;
+      h.armL.rotation.x=-0.6+1.1*dRaise;h.armL.rotation.z=-0.42-0.55*dRaise;
+      h.legR.rotation.x=-0.85*dRaise+Math.sin(heroMove.t*7)*0.35*dHang;
+      h.legL.rotation.x=0.55*dRaise-Math.sin(heroMove.t*7)*0.35*dHang;
+      h.body.rotation.x=0.16*dRaise+Math.sin(heroMove.t*6.2)*0.10*dHang;
+      h.head.rotation.x+=-0.4*dRaise;
+    }else if(heroMove.kind==='bbbehind'){
+      /* torso twists as the ball whips behind the back */
+      var bEnv=Math.sin(mp*Math.PI);
+      h.body.rotation.y=-heroMove.dir*bEnv*0.55;
+      h.body.rotation.z+=heroMove.dir*0.18*bEnv;
+      h.body.position.y+=0.03*bEnv;
+      if(heroMove.dir>0){h.armR.rotation.x=-0.8+1.7*bEnv;h.armL.rotation.x=-0.9-0.3*bEnv;}
+      else{h.armL.rotation.x=-0.8+1.7*bEnv;h.armR.rotation.x=-0.9-0.3*bEnv;}
+      h.armL.rotation.z=-0.42-0.3*bEnv;h.armR.rotation.z=0.42+0.3*bEnv;
+      h.legL.rotation.x=0.45*bEnv;h.legR.rotation.x=-0.45*bEnv;
+    }else if(heroMove.kind==='pass'){
+      var pEnv=Math.sin(mp*Math.PI);
+      h.armL.rotation.x=-0.4-1.1*pEnv;h.armR.rotation.x=-0.4-1.1*pEnv;
+      h.armL.rotation.z=-0.2;h.armR.rotation.z=0.2;
+      h.body.rotation.x=0.12*pEnv;
+      if(heroMove.dir===2)h.legR.rotation.x=-0.85*pEnv;  /* foot push pass */
+    }else if(heroMove.kind==='catch'){
+      var cEnv=Math.sin(mp*Math.PI);
+      h.armL.rotation.x=-1.25*cEnv-0.5*(1-cEnv);
+      h.armR.rotation.x=-1.25*cEnv-0.5*(1-cEnv);
+      h.armL.rotation.z=-0.25;h.armR.rotation.z=0.25;
+      h.body.rotation.x=0.08*cEnv;
+    }else if(heroMove.kind==='rainbow'){
+      /* heel flick: leg swings back to scoop the ball up, body
+         leans back, arms spread, head tips up to watch it over */
+      h.legR.rotation.x=mp<0.35?Math.sin(mp/0.35*Math.PI)*0.95
+        :-Math.sin((mp-0.35)/0.65*Math.PI)*0.55;
+      h.legL.rotation.x=0.35*mEnv;
+      h.body.rotation.x=-0.16*mEnv;
+      h.body.position.y+=0.10*mEnv;
+      h.armL.rotation.z=-0.42-0.75*mEnv;
+      h.armR.rotation.z=0.42+0.75*mEnv;
+      h.head.rotation.x+=-0.5*mEnv;
     }else{
       var circ=mp*Math.PI*4;
       h.legR.rotation.x=Math.sin(circ)*0.9;
@@ -1303,7 +1602,43 @@ function updateHero(dt,t){
       h.head.rotation.x+=0.28*mEnv;
     }
   }else{
-    h.legL.rotation.z=0;h.legR.rotation.z=0;h.body.rotation.y=0;
+    h.legL.rotation.z=0;h.legR.rotation.z=0;h.body.rotation.y=0;h.body.rotation.x=0;
+  }
+  if(sitBlend>0.01){
+    /* seated on the bench: lean back, hands on the seat beside the
+       belly, little legs dangling and swinging */
+    var sb=sitBlend,swing=Math.sin(t*2.7);
+    h.body.rotation.x=-0.08*sb;
+    h.body.rotation.z*=1-sb*0.7;
+    h.legL.rotation.x=h.legL.rotation.x*(1-sb)+(-1.02+swing*0.30)*sb;
+    h.legR.rotation.x=h.legR.rotation.x*(1-sb)+(-1.02-swing*0.30)*sb;
+    h.legL.rotation.z=-0.14*sb;h.legR.rotation.z=0.14*sb;
+    h.armL.rotation.x=h.armL.rotation.x*(1-sb)+0.30*sb;
+    h.armR.rotation.x=h.armR.rotation.x*(1-sb)+0.30*sb;
+    h.armL.rotation.z=h.armL.rotation.z*(1-sb)-0.90*sb;
+    h.armR.rotation.z=h.armR.rotation.z*(1-sb)+0.90*sb;
+  }
+  if(typeof eating!=='undefined'&&eating.active){
+    /* scooping food to the mouth, head bobbing happily */
+    var scoop=Math.sin(t*3.4);
+    h.armR.rotation.x=-0.7-0.75*Math.max(0,scoop);
+    h.armR.rotation.z=0.35;
+    h.armL.rotation.x=-0.55;h.armL.rotation.z=-0.3;
+    h.head.rotation.x+=0.22+0.1*scoop;
+    h.body.rotation.z+=Math.sin(t*3.4)*0.03;
+  }else if(typeof musicPlaying!=='undefined'&&musicPlaying&&
+      !sitting&&!playerMoving&&!holding&&
+      !(typeof heroMove!=='undefined'&&heroMove.kind)){
+    /* dancing to the campus broadcast */
+    var beat=Math.sin(t*7.2);
+    h.body.position.y+=Math.abs(Math.sin(t*7.2))*0.09;
+    h.body.rotation.z+=beat*0.14;
+    h.body.rotation.y=Math.sin(t*3.6)*0.35;
+    h.armL.rotation.x=-2.2+Math.sin(t*7.2)*0.7;
+    h.armR.rotation.x=-2.2-Math.sin(t*7.2)*0.7;
+    h.armL.rotation.z=-0.7;h.armR.rotation.z=0.7;
+    h.legL.rotation.x=beat*0.5;h.legR.rotation.x=-beat*0.5;
+    h.head.rotation.z+=beat*0.12;
   }
 }
 
@@ -1328,7 +1663,7 @@ var DIALOGUES={
       opts:[['知道了王叔','bye'],['篮球场在哪？','court'],['足球场呢？','foot']]},
     ball:{text:'打球好，锻炼身体。篮球场在中间，足球场在北边大操场。别把球踢到教学楼玻璃上，听见没？',
       opts:[['放心吧','bye'],['看台在哪？','stand'],['教学楼能进吗？','building']]},
-    look:{text:'逛逛可以，别乱跑。教学楼里别进，操场随便看。咱这学校，在郑州那是数得着的。',
+    look:{text:'逛逛可以，别乱跑。南边红顶教学楼能进，操场也随便看。咱这学校，在郑州那是数得着的。',
       opts:[['都有啥好逛的？','ask'],['谢谢王叔','bye']]},
     ask:{text:'问吧，这学校一草一木我都门儿清。想去哪儿？',
       opts:[['篮球场','court'],['足球场','foot'],['看台','stand'],['教学楼','building'],['没事了','bye']]},
@@ -1338,7 +1673,7 @@ var DIALOGUES={
       opts:[['再问一个','ask'],['谢谢王叔','bye']]},
     stand:{text:'看台在篮球场东边，顺路往北就能看见。主席台那个白顶棚，气派吧？开运动会我都在那儿维持秩序。',
       opts:[['再问一个','ask'],['谢谢王叔','bye']]},
-    building:{text:'教学楼南边这栋红顶的，北边还有。找老师先登记，别直接往里闯，我可盯着呢。',
+    building:{text:'南边红顶教学楼能进，里面有教室、广播站，食堂也在一楼。进去小声点，别吵着上课。',
       opts:[['再问一个','ask'],['知道了','bye']]},
     bye:{text:{day:'去吧去吧，好好学习，考个好大学。',dusk:'去吧，天黑路滑，早点回家，别让家里惦记。'},
       opts:[['王叔再见','close']]}
@@ -1363,7 +1698,7 @@ var DIALOGUES={
       opts:[['再问一个','ask'],['谢谢','bye']]},
     stand:{text:'看台在篮球场东边，顺路往北。能爬上去坐，主席台那个白顶棚下面视野最好。',
       opts:[['再问一个','ask'],['谢谢','bye']]},
-    building:{text:'教学楼好几栋，南边红顶的是老楼。找人先跟老王登记，他登记完我带你去都行。',
+    building:{text:'南边红顶教学楼能进，教室、广播站、食堂都在里面。楼梯在进门左手边，能上二楼。',
       opts:[['再问一个','ask'],['知道了','bye']]},
     bye:{text:{day:'拜拜，玩得开心！有事喊我，我叫小李，就在小门这儿。',
                dusk:'拜拜，路上小心，早点回家！'},
@@ -1374,7 +1709,7 @@ var DIALOGUES={
       opts:[['来！开始单挑','duel'],['规则咋玩？','rules'],['你很强吗？','who'],['先逛逛','bye']]},
     again:{text:'又来了？上次还没服气？来，打11分还是21分你选，三分算2分，输了别哭。',
       opts:[['开始单挑','duel'],['规则咋玩？','rules'],['先逛逛','bye']]},
-    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身晃开我再投，跳投更准；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
+    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身/背后运球晃开我，点「跳投」起跳出手，禁区内上篮，按住跑冲篮下还能扣篮；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
       opts:[['懂了，开始单挑','duel'],['先逛逛','bye']]},
     who:{text:'强不强，打了就知道。我这变向，体育老师都防不住。你那大肚皮……运球别把球弹飞了啊，哈哈。',
       opts:[['少废话，开始单挑','duel'],['先逛逛','bye']]},
@@ -1386,7 +1721,7 @@ var DIALOGUES={
       opts:[['来！开始单挑','duel'],['规则咋玩？','rules'],['你哥很强吗？','who'],['先逛逛','bye']]},
     again:{text:'又来啦？上次打得挺痛快。再来一局，打11分还是21分你选，三分算2分！',
       opts:[['开始单挑','duel'],['规则咋玩？','rules'],['先逛逛','bye']]},
-    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身晃开我再投，跳投更准；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
+    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身/背后运球晃开我，点「跳投」起跳出手，禁区内上篮，按住跑冲篮下还能扣篮；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
       opts:[['懂了，开始单挑','duel'],['先逛逛','bye']]},
     who:{text:'我哥大B哥那是真强，我还差点火候，不过防你那大肚皮应该够了，哈哈。打赢我，再去挑战他！',
       opts:[['少废话，开始单挑','duel'],['先逛逛','bye']]},
@@ -1398,7 +1733,7 @@ var DIALOGUES={
       opts:[['来！开始单挑','duel'],['规则咋玩？','rules'],['你很强吗？','who'],['先逛逛','bye']]},
     again:{text:'又来了？上次还没服气？来，打3球还是5球你选，这次我可不让了。',
       opts:[['开始单挑','duel'],['规则咋玩？','rules'],['先逛逛','bye']]},
-    rules:{text:'北边半场单挑：你带球进攻，变向、踩单车晃开我再射门，晃得越开越准；出界、过中线违例换球权。换我进攻，你贴近了能断球、封堵。先进所选球数赢。',
+    rules:{text:'北边半场单挑：你带球进攻，变向、踩单车、彩虹过人晃开我再射门，晃得越开越准；出界、过中线违例换球权。换我进攻，你贴近了能断球。先进所选球数赢。',
       opts:[['懂了，开始单挑','duel'],['先逛逛','bye']]},
     who:{text:'强不强，踢了就知道。我这变向，体育老师都跟不上。你那大肚皮带球……别把球压扁了，哈哈。',
       opts:[['少废话，开始单挑','duel'],['先逛逛','bye']]},
@@ -1409,6 +1744,7 @@ var DIALOGUES={
 function showDlgNode(npc,key){
   var node=DIALOGUES[npc.id][key];
   if(!node){closeDialogue();return;}
+  if(npc.isStudent)node.text=pickStudentLine(npc);
   dlgName.textContent=npc.name;
   var text=typeof node.text==='string'?node.text
     :(duskT>0.5?node.text.dusk:node.text.day);
@@ -1482,6 +1818,603 @@ window.addEventListener('keydown',function(e){
   if(dlgNpc)closeDialogue();
   else if(nearNpc)openDialogue(nearNpc);
 });
+
+/* ================================================================
+   校内学生 NPC (roaming, chat) + 单挑看台/场边观众
+   Students walk campus routes in blue-white uniforms, no collider
+   so they never block the player. Spectators only show during a
+   duel: grandstand for basketball, pitch sideline for football;
+   they jump and cheer on scores/dunks, sigh when you concede.
+   ================================================================ */
+var STUDENT_LINES=[
+  '下节数学课，作业还没写完，借我看看……开玩笑的，我写完了。',
+  '食堂今天有鸡腿，去晚了就没了，跑快点！',
+  '刚打完球，大B哥那变向是真晃人，你也去试试？',
+  '英语单词背了又忘，学考真是要命。',
+  '看台下那块场天天有人单挑，输了还被嘲讽，哈哈。',
+  '物理老师说下周小测，我现在开始慌了。',
+  '足球场草皮可金贵了，章皓萎守着不让乱踢。',
+  '奶娃？你这大肚皮……带球别把球压扁了啊。',
+  '课间十分钟，我能从教学楼跑到篮球场投两个。',
+  '食堂阿姨手不抖的时候，就是幸福的一天。',
+  '晚自习前去操场跑两圈，脑子清醒点。',
+  '听说有人彩虹过人把章皓萎过了，全班都在传。'
+];
+function pickStudentLine(npc){
+  var line=STUDENT_LINES[Math.floor(Math.random()*STUDENT_LINES.length)];
+  if(line===npc.lastLine)
+    line=STUDENT_LINES[(STUDENT_LINES.indexOf(line)+1)%STUDENT_LINES.length];
+  npc.lastLine=line;
+  return line;
+}
+function makeStudent(cfg){
+  var group=new THREE.Group();
+  group.position.set(cfg.x||0,0,-(cfg.y||0));
+  scene.add(group);
+  var skin=M(cfg.skin||0xe8b48f,0.65),
+      jacket=M(cfg.jacket||0x2a5fa8,0.8),white=M(0xf4f6f8,0.75),
+      pants=M(0x24355e,0.85),hair=M(cfg.hair||0x1a1a1c,0.9),
+      shoe=M(0xf2f2f2,0.55),pack=M(cfg.pack||0xd96a28,0.8);
+  function part(parent,geo,mat,x,y,z,sx,sy,sz){
+    var m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+    m.castShadow=false;parent.add(m);return m;
+  }
+  var body=new THREE.Group();group.add(body);
+  body.scale.set(cfg.bulk||0.92,cfg.height||0.95,cfg.bulk||0.92);
+  function leg(sx){
+    var hip=new THREE.Group();hip.position.set(sx*0.11,0.92,0);body.add(hip);
+    part(hip,unitBox,pants,0,-0.42,0,0.17,0.84,0.2);
+    part(hip,unitBox,white,0,-0.8,0,0.18,0.1,0.21);
+    part(hip,unitBox,shoe,0,-0.9,0.05,0.18,0.09,0.3);
+    return hip;
+  }
+  var legL=leg(-1),legR=leg(1);
+  var torso=new THREE.Group();torso.position.y=0.92;body.add(torso);
+  /* blue-white school uniform jacket */
+  part(torso,unitBox,jacket,0,0.32,0,0.48,0.64,0.27);
+  part(torso,unitBox,white,0,0.32,0.14,0.3,0.56,0.02);
+  part(torso,unitBox,white,0,0.6,0,0.5,0.09,0.29);
+  part(torso,unitBox,white,-0.2,0.32,0.145,0.05,0.56,0.012);
+  part(torso,unitBox,white,0.2,0.32,0.145,0.05,0.56,0.012);
+  if(cfg.backpack){
+    part(torso,unitBox,pack,0,0.34,-0.24,0.4,0.52,0.2);
+    part(torso,unitBox,pack,0,0.62,-0.24,0.3,0.1,0.18);
+  }
+  function arm(sx){
+    var sh=new THREE.Group();sh.position.set(sx*0.3,1.5,0);body.add(sh);
+    part(sh,unitBox,jacket,0,-0.28,0,0.14,0.58,0.16);
+    part(sh,unitBox,white,0,-0.55,0,0.15,0.09,0.17);
+    part(sh,new THREE.SphereGeometry(0.07,10,8),skin,0,-0.65,0,1,1.15,1);
+    sh.rotation.z=sx*0.08;
+    return sh;
+  }
+  var armL=arm(-1),armR=arm(1);
+  var head=new THREE.Group();head.position.y=1.6;body.add(head);
+  part(head,new THREE.SphereGeometry(0.17,18,14),skin,0,0.15,0,0.92,1.1,0.98);
+  part(head,new THREE.SphereGeometry(0.175,18,12),hair,0,0.23,-0.03,0.95,0.75,0.98);
+  if(cfg.ponytail)
+    part(head,new THREE.SphereGeometry(0.09,10,8),hair,0,0.05,-0.24,0.8,1.9,0.8);
+  [-1,1].forEach(function(sx){
+    part(head,unitBox,M(0x17181a,0.55),sx*0.06,0.18,0.155,0.028,0.035,0.012);
+  });
+  part(head,unitBox,M(0x9a5a4a,0.8),0,0.04,0.16,0.07,0.02,0.015);
+  var npc={id:cfg.id||'',name:cfg.name||'学生',x:cfg.x||0,y:cfg.y||0,
+    group:group,body:body,head:head,torso:torso,armL:armL,armR:armR,
+    legL:legL,legR:legR,yaw:cfg.yaw||0,phase:Math.random()*6.28,
+    talked:0,isStudent:true,lastLine:'',
+    route:cfg.route||null,wp:0,dir:1,waitT:Math.random()*3,
+    speed:cfg.speed||1.55,walkPhase:Math.random()*6.28,
+    seatZ:0,bubble:null,bubbleT:0,bubbleDelay:0};
+  if(cfg.tag){
+    var tag=nameSprite(cfg.name);
+    tag.position.y=2.18*(cfg.height||0.95);
+    tag.scale.set(1.15,0.29,1);
+    group.add(tag);
+  }
+  return npc;
+}
+var STUDENTS=[
+  makeStudent({id:'stu_yu',name:'小宇',tag:true,x:57,y:-120,backpack:true,
+    route:[[57,-140],[57,-20],[57,55]],speed:1.7}),
+  makeStudent({id:'stu_han',name:'小涵',tag:true,x:-16,y:-60,ponytail:true,
+    jacket:0x3a7bd5,pack:0xe8738a,backpack:true,
+    route:[[-16,-80],[-16,0]],speed:1.45}),
+  makeStudent({id:'stu_hao',name:'子豪',tag:true,x:0,y:-120,
+    route:[[-24,-120],[34,-120]],speed:1.6}),
+  makeStudent({id:'stu_tong',name:'雨桐',tag:true,x:0,y:118,ponytail:true,
+    jacket:0x2a5fa8,backpack:true,
+    route:[[-30,118],[30,118]],speed:1.5}),
+  makeStudent({id:'stu_nuo',name:'一诺',tag:true,x:43,y:-60,ponytail:true,
+    jacket:0x4a8ac9,pack:0x2e9e6b,backpack:true,
+    route:[[43,-80],[43,-12]],speed:1.4}),
+  makeStudent({id:'stu_ran',name:'浩然',tag:true,x:8,y:65,
+    route:[[8,40],[8,95]],speed:1.65})
+];
+STUDENTS.forEach(function(st){
+  DIALOGUES[st.id]={
+    start:{text:'同学你好。',opts:[['再聊一句','again'],['回见','close']]},
+    again:{text:'嗯嗯。',opts:[['再聊一句','again'],['回见','close']]}
+  };
+});
+function updateStudents(dt,t){
+  for(var i=0;i<STUDENTS.length;i++){
+    var n=STUDENTS[i];
+    var dx=player.x-n.x,dy=player.y-n.y,dist=Math.hypot(dx,dy);
+    var talking=dlgNpc===n;
+    var walking=false;
+    if(!talking&&dist>1.7){
+      if(n.waitT>0){
+        n.waitT-=dt;
+      }else{
+        var target=n.route[n.wp];
+        var tx=target[0]-n.x,ty=target[1]-n.y,td=Math.hypot(tx,ty);
+        if(td<0.4){
+          if(n.wp>=n.route.length-1)n.dir=-1;
+          else if(n.wp<=0)n.dir=1;
+          n.wp+=n.dir;
+          n.waitT=1.5+Math.random()*3.5;
+        }else{
+          n.x+=tx/td*n.speed*dt;
+          n.y+=ty/td*n.speed*dt;
+          n.walkPhase+=dt*7.5;
+          walking=true;
+          var wyaw=Math.atan2(-tx,ty);
+          n.yaw+=wrapAngle(wyaw-n.yaw)*Math.min(1,dt*5);
+        }
+      }
+    }
+    if(talking||dist<2.6){
+      var pyaw=Math.atan2(-dx,dy);
+      n.yaw+=wrapAngle(pyaw-n.yaw)*Math.min(1,dt*4.5);
+    }
+    n.group.position.set(n.x,
+      walking?Math.abs(Math.sin(n.walkPhase))*0.04:0,-n.y);
+    n.group.rotation.y=n.yaw+Math.PI;
+    var grooving=typeof musicPlaying!=='undefined'&&musicPlaying;
+    if(walking){
+      var sw=Math.sin(n.walkPhase)*0.55;
+      n.legL.rotation.x=sw;n.legR.rotation.x=-sw;
+      n.armL.rotation.x=-sw*0.7;n.armR.rotation.x=sw*0.7;
+    }else{
+      n.legL.rotation.x*=0.85;n.legR.rotation.x*=0.85;
+      n.armL.rotation.x=Math.sin(t*1.7+n.phase)*0.06;
+      n.armR.rotation.x=Math.sin(t*1.7+n.phase+0.4)*0.06;
+    }
+    if(grooving&&!talking){
+      n.body.rotation.z=Math.sin(t*7.2+n.phase)*0.09;
+      if(!walking){
+        n.armL.rotation.x=-1.6+Math.sin(t*7.2+n.phase)*0.6;
+        n.armR.rotation.x=-1.6-Math.sin(t*7.2+n.phase)*0.6;
+        n.group.position.y=Math.abs(Math.sin(t*7.2+n.phase))*0.05;
+      }
+    }else n.body.rotation.z=0;
+    n.head.rotation.y=dist<10
+      ?Math.max(-0.7,Math.min(0.7,wrapAngle(Math.atan2(-dx,dy)-n.yaw))):0;
+    n.head.rotation.x=talking?Math.sin(t*2.6+n.phase)*0.045:0;
+  }
+}
+/* --- duel spectators --- */
+var SPECTATORS=[];
+var crowdCheerT=0,crowdSighT=0,crowdSport='';
+function crowdBubble(sp,text){
+  var g=sp.bubbleCanvas.getContext('2d');
+  g.clearRect(0,0,256,80);
+  g.fillStyle='rgba(255,255,255,.95)';
+  g.beginPath();
+  if(g.roundRect)g.roundRect(18,6,220,52,20);else g.rect(18,6,220,52);
+  g.fill();
+  g.beginPath();g.moveTo(112,56);g.lineTo(144,56);g.lineTo(128,76);
+  g.closePath();g.fill();
+  g.fillStyle='#1c2430';
+  g.font='bold 34px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillText(text,128,33);
+  sp.bubbleTex.needsUpdate=true;
+  sp.bubble.visible=true;
+  sp.bubbleT=1.7;
+}
+(function makeSpectators(){
+  var jackets=[0x2a5fa8,0x3a7bd5,0xd96a28,0x2e9e6b,0xb02a2a,0x4a8ac9,
+               0x6a4a9e,0x2a5fa8];
+  for(var i=0;i<8;i++){
+    var sp=makeStudent({name:'观众',jacket:jackets[i],
+      ponytail:i%2===1,height:0.9+((i*37)%10)*0.012,
+      bulk:0.88+((i*53)%10)*0.012,skin:i%3?0xe8b48f:0xd9a37e});
+    var c=document.createElement('canvas');c.width=256;c.height=80;
+    sp.bubbleCanvas=c;
+    sp.bubbleTex=new THREE.CanvasTexture(c);
+    sp.bubbleTex.colorSpace=THREE.SRGBColorSpace;
+    sp.bubble=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:sp.bubbleTex,transparent:true,depthWrite:false}));
+    sp.bubble.scale.set(1.35,0.42,1);
+    sp.bubble.position.y=2.25;
+    sp.bubble.visible=false;
+    sp.group.add(sp.bubble);
+    sp.group.visible=false;
+    SPECTATORS.push(sp);
+  }
+})();
+function placeSpectators(sport){
+  crowdSport=sport;
+  var spots=sport==='basket'
+    ?[[48.6,-50],[48.6,-46],[48.6,-42],[48.6,-38],[48.6,-34],
+      [50.6,-48],[50.6,-40],[50.6,-36]]
+    :[[43.2,74],[43.2,79],[43.2,84],[43.2,89],
+      [12.8,76],[12.8,84],[43.2,69],[12.8,80]];
+  SPECTATORS.forEach(function(sp,i){
+    var p=spots[i];
+    sp.x=p[0];sp.y=p[1];
+    sp.yaw=sport==='basket'?Math.PI/2:(p[0]>28?Math.PI/2:-Math.PI/2);
+    sp.seatZ=sport==='basket'?groundHeight(p[0],p[1])+0.02:0.34;
+    sp.group.position.set(sp.x,sp.seatZ,-sp.y);
+    sp.group.rotation.y=sp.yaw+Math.PI;
+  });
+}
+function crowdVisible(){
+  return (typeof duel!=='undefined'&&duel.active)||
+         (typeof fduel!=='undefined'&&fduel.active);
+}
+function crowdCheer(big){
+  if(!crowdVisible())return;
+  crowdCheerT=big?2.3:1.7;crowdSighT=0;
+  var lines=big?['扣篮！！','哇——！！','挂筐了！','奶娃牛啊！']
+               :['好球！','加油！','漂亮！','进了进了！','奶娃加油！'];
+  SPECTATORS.forEach(function(sp,i){
+    sp.bubbleDelay=i*0.09;
+    sp.bubbleText=lines[Math.floor(Math.random()*lines.length)];
+  });
+}
+function crowdSigh(){
+  if(!crowdVisible())return;
+  crowdSighT=1.9;crowdCheerT=0;
+  var lines=['哎……','可惜了','差一点','没事没事','防住啊！'];
+  SPECTATORS.forEach(function(sp,i){
+    sp.bubbleDelay=i*0.11;
+    sp.bubbleText=lines[Math.floor(Math.random()*lines.length)];
+  });
+}
+function updateSpectators(dt,t){
+  var vis=crowdVisible();
+  var sport=(typeof fduel!=='undefined'&&fduel.active)?'foot':'basket';
+  if(vis&&sport!==crowdSport)placeSpectators(sport);
+  if(crowdCheerT>0)crowdCheerT-=dt;
+  if(crowdSighT>0)crowdSighT-=dt;
+  SPECTATORS.forEach(function(sp){
+    sp.group.visible=vis;
+    if(!vis)return;
+    if(sp.bubbleDelay>0){
+      sp.bubbleDelay-=dt;
+      if(sp.bubbleDelay<=0&&sp.bubbleText)crowdBubble(sp,sp.bubbleText);
+    }
+    if(sp.bubbleT>0){
+      sp.bubbleT-=dt;
+      if(sp.bubbleT<=0)sp.bubble.visible=false;
+    }
+    var cheer=crowdCheerT>0?Math.min(1,crowdCheerT*2.5):0;
+    var sigh=crowdSighT>0?Math.min(1,crowdSighT*2.5):0;
+    var jump=cheer*Math.abs(Math.sin(t*8.5+sp.phase))*0.30;
+    sp.group.position.set(sp.x,sp.seatZ+jump,-sp.y);
+    sp.group.rotation.y=sp.yaw+Math.PI;
+    /* seated: legs forward; cheering: arms up, legs kick */
+    sp.legL.rotation.x=-1.3+cheer*0.75+Math.sin(t*8.5+sp.phase)*0.25*cheer;
+    sp.legR.rotation.x=-1.3+cheer*0.75-Math.sin(t*8.5+sp.phase)*0.25*cheer;
+    sp.armL.rotation.x=0.15-2.9*cheer+0.25*sigh;
+    sp.armR.rotation.x=0.15-2.9*cheer+0.25*sigh;
+    sp.armL.rotation.z=-0.15-0.45*cheer;
+    sp.armR.rotation.z=0.15+0.45*cheer;
+    sp.body.rotation.x=-0.06+0.22*sigh;
+    sp.body.rotation.z=Math.sin(t*2.2+sp.phase)*0.04*(1-cheer)
+      +Math.sin(t*8.5+sp.phase)*0.07*cheer;
+    sp.head.rotation.x=-0.25*cheer+0.42*sigh;
+    sp.head.rotation.y=Math.sin(t*1.4+sp.phase)*0.18*(1-cheer-sigh);
+  });
+}
+
+/* ================================================================
+   广播站 点歌 / 食堂 打饭 / 奶娃贴纸彩蛋 + 金色皮肤
+   ================================================================ */
+var contextBtn=document.getElementById('contextBtn'),contextKind=null;
+var stickerHud=document.getElementById('stickerHud');
+var eating={active:false,t:0,dur:4.6,dish:'',heartT:0};
+var staminaT=0;
+var musicPlaying=false,musicSong=null,musicNoteIdx=0,musicNextT=0,
+    musicBeatPos=0;
+var SONGS=[
+  {name:'课间铃',tempo:132,wave:'triangle',bass:48,notes:[
+    [72,1],[76,1],[79,1],[76,1],[74,1],[72,1],[74,2],[0,1],
+    [72,1],[76,1],[79,1],[81,1],[79,1],[76,1],[74,2],[0,1],
+    [76,1],[74,1],[72,1],[74,1],[76,2],[74,2],[72,3],[0,1]]},
+  {name:'操场晨光',tempo:112,wave:'sine',bass:45,notes:[
+    [69,1],[72,1],[76,2],[74,1],[72,1],[69,2],[0,1],
+    [67,1],[69,1],[72,2],[74,1],[76,1],[79,2],[0,1],
+    [76,1],[74,1],[72,1],[69,1],[72,2],[69,3],[0,1]]},
+  {name:'食堂进行曲',tempo:144,wave:'square',bass:43,notes:[
+    [67,0.5],[67,0.5],[72,1],[72,0.5],[74,0.5],[76,1],[74,1],
+    [72,0.5],[74,0.5],[67,1],[69,2],[0,1],
+    [67,0.5],[67,0.5],[72,1],[76,0.5],[79,0.5],[76,1],[74,1],
+    [72,2],[67,2],[72,3],[0,1]]},
+  {name:'晚自习小调',tempo:84,wave:'sine',bass:41,notes:[
+    [65,2],[69,1],[72,2],[70,1],[69,2],[65,2],[0,1],
+    [64,2],[67,1],[69,2],[67,1],[65,2],[62,2],[65,3],[0,1]]}
+];
+function midiFreq(m){return 440*Math.pow(2,(m-69)/12);}
+function playSong(song){
+  ensureAudio();
+  if(!audioCtx)return;
+  musicSong=song;musicPlaying=true;musicNoteIdx=0;musicBeatPos=0;
+  musicNextT=audioCtx.currentTime+0.08;
+  toast('广播站播放《'+song.name+'》');
+  showHint('校园广播响起来了，奶娃跟着节奏跳舞');
+}
+function stopSong(){
+  if(!musicPlaying)return;
+  musicPlaying=false;musicSong=null;
+  showHint('广播停了');
+}
+function updateMusic(){
+  if(!musicPlaying||!audioCtx||!musicSong)return;
+  var beat=60/musicSong.tempo;
+  while(musicNextT<audioCtx.currentTime+0.35){
+    if(musicNoteIdx>=musicSong.notes.length){
+      if(audioCtx.currentTime>=musicNextT){
+        musicPlaying=false;
+        toast('广播结束');
+        showHint('一首放完了，再去广播站点一首吧');
+      }
+      return;
+    }
+    var note=musicSong.notes[musicNoteIdx];
+    var delay=Math.max(0,musicNextT-audioCtx.currentTime);
+    if(note[0]>0)
+      tone(midiFreq(note[0]),note[1]*beat*0.92,musicSong.wave,0.11,null,delay);
+    if(Math.floor(musicBeatPos)%2===0&&note[0]>0)
+      tone(midiFreq(musicSong.bass),beat*1.6,'sine',0.07,null,delay);
+    musicBeatPos+=note[1];
+    musicNextT+=note[1]*beat;
+    musicNoteIdx++;
+  }
+}
+function openMenu(title,text,opts){
+  dlgNpc={name:title,x:player.x,y:player.y,isMenu:true,talked:1};
+  dlgEl.style.display='block';
+  talkBtn.style.display='none';
+  clearInterval(dlgTimer);
+  dlgName.textContent=title;
+  dlgText.textContent=text;
+  dlgOpts.innerHTML='';
+  opts.forEach(function(o){
+    var b=document.createElement('button');
+    b.textContent=o[0];
+    b.addEventListener('click',function(){
+      ensureAudio();tone(660,0.07,'triangle',0.1,880);
+      o[1]();
+    });
+    dlgOpts.appendChild(b);
+  });
+}
+function openSongMenu(){
+  var opts=SONGS.map(function(song){
+    return ['《'+song.name+'》',function(){
+      closeDialogue();playSong(song);
+    }];
+  });
+  if(musicPlaying)opts.push(['停播',function(){closeDialogue();stopSong();}]);
+  opts.push(['先不点了',function(){closeDialogue();}]);
+  openMenu('广播站',
+    musicPlaying?'正在播放《'+musicSong.name+'》，换一首吗？'
+                :'校园广播站，点一首歌，全校都能听见。',opts);
+}
+var DISHES=['红烧肉','鸡腿饭','牛肉面条','珍珠奶茶'];
+function openFoodMenu(){
+  var opts=DISHES.map(function(dish){
+    return [dish,function(){closeDialogue();startEating(dish);}];
+  });
+  opts.push(['先不吃了',function(){closeDialogue();}]);
+  openMenu('食堂窗口','阿姨：同学吃点啥？吃完有体力，跑得更快。',opts);
+}
+function refreshContext(){
+  var kind=null;
+  if(!dlgNpc&&!eating.active&&!sitting&&!heldBall()&&
+     FOOTBALL.state!=='drib'&&player.groundH<1.8&&
+     !(typeof duel!=='undefined'&&duel.active)&&
+     !(typeof fduel!=='undefined'&&fduel.active)){
+    if(Math.hypot(player.x+18,player.y+132.6)<2.9)kind='song';
+    else if(Math.hypot(player.x-16,player.y+132.6)<3.4)kind='food';
+  }
+  contextKind=kind;
+  contextBtn.style.display=kind?'block':'none';
+  if(kind)contextBtn.textContent=kind==='song'?'点歌':'打饭';
+}
+contextBtn.addEventListener('pointerdown',function(e){
+  e.preventDefault();ensureAudio();
+  if(contextKind==='song')openSongMenu();
+  else if(contextKind==='food')openFoodMenu();
+});
+/* eating at a canteen table */
+var bowlGroup=(function(){
+  var g=new THREE.Group();
+  var bowl=new THREE.Mesh(new THREE.CylinderGeometry(0.24,0.15,0.16,16),
+    M(0xf4f6f8,0.5));
+  bowl.castShadow=true;g.add(bowl);
+  var food=new THREE.Mesh(new THREE.SphereGeometry(0.2,14,10),
+    M(0xb05a30,0.7));
+  food.scale.set(1,0.45,1);food.position.y=0.09;g.add(food);
+  g.visible=false;scene.add(g);
+  return g;
+})();
+function startEating(dish){
+  if(eating.active)return;
+  var best=null,bd=1e9;
+  [10.5,14,17.5,21].forEach(function(tx){
+    [-0.6,0.6].forEach(function(off){
+      var sx=tx+off,sy=-130.85;
+      var d=Math.hypot(player.x-sx,player.y-sy);
+      if(d<bd){bd=d;best={x:sx,y:sy,tx:tx};}
+    });
+  });
+  eating.active=true;eating.t=0;eating.dish=dish;eating.heartT=0;
+  sitting=true;
+  sitBench={x:best.x,y:best.y,faceDir:0};
+  sitFromX=player.x;sitFromY=player.y;
+  sitSeatX=best.x;sitSeatY=best.y;
+  sitYaw=Math.PI;
+  player.yawT=Math.PI;
+  bowlGroup.position.set(best.x,0.88,131.55);
+  bowlGroup.visible=true;
+  toast(dish+'来啦！');
+  tone(520,0.14,'triangle',0.1,760);
+}
+var hearts=[];
+(function makeHearts(){
+  var c=document.createElement('canvas');c.width=c.height=96;
+  var g=c.getContext('2d');
+  g.fillStyle='#f04a6e';
+  g.beginPath();
+  g.moveTo(48,84);
+  g.bezierCurveTo(6,52,10,16,34,16);
+  g.bezierCurveTo(44,16,48,24,48,30);
+  g.bezierCurveTo(48,24,52,16,62,16);
+  g.bezierCurveTo(86,16,90,52,48,84);
+  g.fill();
+  var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  for(var i=0;i<14;i++){
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:t,transparent:true,depthWrite:false,opacity:0}));
+    sp.scale.set(0.34,0.34,1);sp.visible=false;scene.add(sp);
+    hearts.push({sp:sp,life:0,x:0,y:0,z:0});
+  }
+})();
+var heartCursor=0;
+function spawnHeart(x,y,z){
+  var h=hearts[heartCursor];heartCursor=(heartCursor+1)%hearts.length;
+  h.x=x+(Math.random()-0.5)*0.5;h.y=y+(Math.random()-0.5)*0.5;h.z=z;
+  h.life=1.4;h.sp.visible=true;
+}
+function updateHearts(dt){
+  hearts.forEach(function(h){
+    if(h.life<=0)return;
+    h.life-=dt;
+    h.z+=dt*0.75;
+    h.sp.position.set(h.x,h.z,-h.y);
+    h.sp.material.opacity=Math.min(1,h.life);
+    if(h.life<=0)h.sp.visible=false;
+  });
+}
+function updateEating(dt){
+  if(staminaT>0){
+    staminaT-=dt;
+    if(sprinting&&playerMoving&&Math.random()<dt*2.2)
+      spawnHeart(player.x,player.y,player.groundH+1.9);
+  }
+  if(!eating.active)return;
+  eating.t+=dt;
+  eating.heartT-=dt;
+  if(eating.heartT<=0){
+    eating.heartT=0.55;
+    spawnHeart(player.x,player.y-0.5,player.groundH+1.75);
+    tone(700+Math.random()*250,0.09,'sine',0.045,980);
+  }
+  if(eating.t>=eating.dur){
+    eating.active=false;
+    sitting=false;
+    bowlGroup.visible=false;
+    staminaT=35;
+    for(var i=0;i<6;i++)
+      spawnHeart(player.x,player.y,player.groundH+1.8+i*0.12);
+    toast('吃饱了！');
+    showHint(eating.dish+'吃完，体力加成：接下来跑得更快');
+    scoreSound();
+  }
+}
+/* --- hidden 奶娃 stickers + gold skin --- */
+var stickersGot=0,goldSkin=false,STICKERS=[];
+(function makeStickers(){
+  var c=document.createElement('canvas');c.width=c.height=160;
+  var g=c.getContext('2d');
+  g.fillStyle='#ffd75e';
+  g.beginPath();g.arc(80,80,74,0,7);g.fill();
+  g.lineWidth=7;g.strokeStyle='#e8a020';g.stroke();
+  g.fillStyle='#f7c948';
+  g.beginPath();g.ellipse(80,86,52,60,0,0,7);g.fill();
+  g.fillStyle='#fff1cf';
+  g.beginPath();g.ellipse(80,104,36,40,0,0,7);g.fill();
+  g.fillStyle='#161616';
+  g.beginPath();g.arc(62,58,9,0,7);g.fill();
+  g.beginPath();g.arc(98,58,9,0,7);g.fill();
+  g.strokeStyle='#5e1f24';g.lineWidth=6;
+  g.beginPath();g.arc(80,76,22,0.15*Math.PI,0.85*Math.PI);g.stroke();
+  g.fillStyle='#f4a7a7';
+  g.beginPath();g.arc(46,80,9,0,7);g.fill();
+  g.beginPath();g.arc(114,80,9,0,7);g.fill();
+  var t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  [
+    {name:'教学楼雨棚上',x:0,y:-137.2,z:4.15,ground:true},
+    {name:'二楼教室角落',x:22.5,y:-120,z:4.4},
+    {name:'看台下',x:44.2,y:-42,z:0.85},
+    {name:'保安亭后',x:49.5,y:-157.3,z:0.95},
+    {name:'食堂窗口边',x:21.8,y:-133.1,z:1.35}
+  ].forEach(function(cfg){
+    var sp=new THREE.Sprite(new THREE.SpriteMaterial({
+      map:t,transparent:true,depthWrite:false}));
+    sp.scale.set(0.72,0.72,1);
+    sp.position.set(cfg.x,cfg.z,-cfg.y);
+    scene.add(sp);
+    STICKERS.push({name:cfg.name,x:cfg.x,y:cfg.y,z:cfg.z,
+      ground:!!cfg.ground,sp:sp,got:false,phase:Math.random()*6.28});
+  });
+})();
+function updateStickerHud(){
+  stickerHud.textContent='奶娃贴纸 '+stickersGot+'/5'+
+    (stickersGot>=5?(goldSkin?' · 金色皮肤':' · 点我换金色'):'');
+}
+function setGoldSkin(on){
+  goldSkin=on;
+  HERO.mats.yellow.color.set(on?0xffc81e:0xf7c948);
+  HERO.mats.yellow.metalness=on?0.65:0;
+  HERO.mats.yellow.roughness=on?0.28:0.6;
+  HERO.mats.cream.color.set(on?0xfff0b0:0xfff1cf);
+  HERO.mats.cream.metalness=on?0.45:0;
+  updateStickerHud();
+}
+stickerHud.addEventListener('click',function(){
+  ensureAudio();
+  if(stickersGot>=5){
+    setGoldSkin(!goldSkin);
+    toast(goldSkin?'金色奶娃！':'换回普通皮肤');
+    if(goldSkin)spawnParticles(player.x,player.y,1.6,36,
+      [0xffd75e,0xfff0b0,0xffffff],2.2,2.4);
+  }else{
+    showHint('奶娃贴纸藏在校园各处：雨棚、教室、看台下、保安亭后、食堂…集齐5张解锁金色皮肤');
+  }
+});
+function updateStickers(dt,t){
+  STICKERS.forEach(function(st){
+    if(st.got)return;
+    st.sp.position.y=st.z+Math.sin(t*2.4+st.phase)*0.09;
+    st.sp.material.rotation=Math.sin(t*1.8+st.phase)*0.16;
+    var d=Math.hypot(player.x-st.x,player.y-st.y);
+    if(d<6.5&&d>=1.8)
+      maybeHint('sticker-'+st.name,'附近好像有奶娃贴纸…');
+    var vertOk=st.ground||Math.abs(player.groundH+0.9-st.z)<2.4;
+    if(d<(st.ground?2.2:1.7)&&vertOk){
+      st.got=true;st.sp.visible=false;stickersGot++;
+      updateStickerHud();
+      spawnParticles(st.x,st.y,st.z,30,
+        [0xffd75e,0xf7c948,0xffffff],1.9,2.2);
+      tone(880,0.16,'triangle',0.14,1400);
+      if(stickersGot>=5){
+        toast('贴纸集齐！解锁金色奶娃');
+        showHint('点左上「奶娃贴纸」就能换金色皮肤');
+        scoreSound();
+      }else{
+        toast('贴纸 '+stickersGot+'/5');
+        showHint('在「'+st.name+'」找到奶娃贴纸，还差'+(5-stickersGot)+'张');
+      }
+    }
+  });
+}
+updateStickerHud();
 function updateNPCs(dt,t){
   nearNpc=null;
   var nearDist=1e9;
@@ -1545,19 +2478,32 @@ function updateNPCs(dt,t){
       if(bdist<nearDist){nearDist=bdist;nearNpc=bn;}
     }
   }
+  updateStudents(dt,t);
+  updateSpectators(dt,t);
+  for(var si=0;si<STUDENTS.length;si++){
+    var st=STUDENTS[si];
+    var sdist=Math.hypot(player.x-st.x,player.y-st.y);
+    if(sdist<nearDist){nearDist=sdist;nearNpc=st;}
+  }
   if(nearDist>4.4)nearNpc=null;
   if(dlgNpc&&Math.hypot(player.x-dlgNpc.x,player.y-dlgNpc.y)>7.5){
     closeDialogue();
     if(typeof duel!=='undefined'&&duel.active&&duel.phase==='over')endDuel(false);
   }
   talkBtn.style.display=(!dlgNpc&&nearNpc)?'block':'none';
+  var talkHigh=(typeof heldBall==='function'&&!!heldBall())||
+    (typeof FOOTBALL!=='undefined'&&FOOTBALL.state==='drib')||
+    (typeof actionBtn!=='undefined'&&actionBtn.style.display==='block');
+  talkBtn.classList.toggle('r3',talkHigh);
+  talkBtn.classList.toggle('r2',!talkHigh);
   if(nearNpc)talkBtn.textContent='对话';
   if(nearNpc&&!dlgNpc)maybeHint(nearNpc.id,
     nearNpc.id==='zhanghao'
       ?'章皓萎在足球场边，点「对话」挑战他'
       :(nearNpc.id==='dabige'||nearNpc.id==='xiaobige')
         ?nearNpc.name+'在看台下球场，点「对话」挑战他'
-        :'走近保安了，点「对话」跟他聊聊');
+        :(nearNpc.isStudent?'走近学生了，点「对话」聊聊'
+          :'走近保安了，点「对话」跟他聊聊'));
 }
 
 /* ---------- perimeter walls ---------- */
@@ -1672,7 +2618,7 @@ doubleLamp(61.6,-70);doubleLamp(61.6,-14);doubleLamp(61.6,62);
 
 /* build all instanced meshes */
 [winFrameI,winGlassI,trunkI,canopyI,pineI,dashI,pillarI,railPostI,gateBarI,
- lampPoleI,lampHeadI,hedgeI,carBodyI,carTopI].forEach(function(i){i.build();});
+ lampPoleI,lampHeadI,hedgeI,carBodyI,carTopI,deskI,chairI,tableI].forEach(function(i){i.build();});
 
 /* dusk point lights (intensity animated) */
 var duskLights=[];
@@ -1733,7 +2679,7 @@ function makeBall(kind,x,y){
            home:{x:x,y:y},state:'idle',   /* idle / held / flying */
            x:x,y:y,z:r,vx:0,vy:0,vz:0,curve:0,touchCd:0,
            side:1,sideCur:1,awayTimer:0,
-           cutSide:1,cutT:0,pushT:0,pushX:0,pushY:0,
+           cutSide:1,cutT:0,pushT:0,pushX:0,pushY:0,rainbowT:0,rainbowDir:1,
            shotCurve:0,trailT:0,trailCd:0,
            scored:false,goalArmed:true,resetTimer:0};
   INTERACTABLES.push(obj);
@@ -1772,7 +2718,11 @@ var START={x:SG_X-7.5,y:GY-17,yaw:-0.48,pitch:0.045};
 var player={x:START.x,y:START.y,yaw:START.yaw,pitch:START.pitch,
             yawT:START.yaw,pitchT:START.pitch,groundH:0,bob:0,jumpH:0,jumpV:0,landT:0,stunT:0};
 var playerMoving=false,playerVelX=0,playerVelY=0;
-function groundHeight(x,y){
+function groundHeight(x,y,refH){
+  if(x>=-6.2&&x<=-3.4&&y>=-134&&y<=-128)          /* teaching stairs */
+    return Math.max(0,Math.min(1,(y+134)/6))*3.6;
+  if(x>=-24&&x<=24&&y>=-134.5&&y<=-117.5&&(refH||0)>1.8)
+    return 3.6;                                    /* second floor */
   if(x>=45.9&&x<=54.4&&y>=-78&&y<=-6){           /* grandstand steps */
     var row=Math.max(0,Math.min(5,Math.floor((x-46.15)/1.25)));
     return 0.85+row*0.55;
@@ -1785,9 +2735,11 @@ function tryMove(nx,ny){
   nx=Math.max(-68,Math.min(73,nx));
   ny=Math.max(-181,Math.min(159.5,ny));
   for(var i=0;i<colliders.length;i++){var c=colliders[i];
+    if(c.z1!==undefined&&(player.groundH<c.z1-0.4||player.groundH>c.z2))continue;
     if(nx>c.x1-r&&nx<c.x2+r&&player.y>c.y1-r&&player.y<c.y2+r)nx=player.x;
   }
   for(var j=0;j<colliders.length;j++){var c2=colliders[j];
+    if(c2.z1!==undefined&&(player.groundH<c2.z1-0.4||player.groundH>c2.z2))continue;
     if(nx>c2.x1-r&&nx<c2.x2+r&&ny>c2.y1-r&&ny<c2.y2+r)ny=player.y;
   }
   player.x=nx;player.y=ny;
@@ -1854,6 +2806,13 @@ sprintBtn.addEventListener('pointerdown',function(e){
 /* ---------- HUD: zone label, minimap, buttons ---------- */
 var zoneEl=document.getElementById('zone'),lastZone='';
 function zoneName(x,y){
+  if(x>=-24&&x<=24&&y>=-134.5&&y<=-117.5){
+    if(player.groundH>1.8)return '教学楼二楼';
+    if(x<-12&&y<-130)return '广播站';
+    if(x>8&&y<-130)return '食堂';
+    if(y>-127.5)return '教室';
+    return '教学楼一楼';
+  }
   if(y<-161)return Math.abs(x-SG_X)<16?'小门外':(Math.abs(x-MG_X)<20?'大门外':'校门外街道');
   if(Math.abs(x-SG_X)<9&&y<-148)return '小门';
   if(Math.abs(x-MG_X)<13&&y<-148)return '大门';
@@ -1872,6 +2831,7 @@ function zoneName(x,y){
 var mapC=document.getElementById('map').getContext('2d');
 function drawMap(){
   var W=124,H=296;
+  mapC.setTransform(2,0,0,2,0,0);
   mapC.clearRect(0,0,W,H);
   function mx(x){return (x+58)/124*W;}
   function my(y){return (164-y)/332*H;}
@@ -1910,6 +2870,19 @@ function drawMap(){
   });
   mapC.fillStyle='rgba(255,255,255,.85)';mapC.font='17px sans-serif';
   mapC.fillText('北',mx(50),my(152));
+  /* place labels: small, outlined, clear of the player dot */
+  mapC.font='bold 17px "PingFang SC","Microsoft YaHei",sans-serif';
+  mapC.textAlign='center';mapC.textBaseline='middle';
+  mapC.lineWidth=3.5;mapC.strokeStyle='rgba(18,30,24,.75)';
+  mapC.fillStyle='#fff';
+  /* manual label spots so the south cluster stays readable */
+  [['足球场',80,84],['篮球场',50,182],['看台',102,182],
+   ['教学楼',38,220],['广播站',34,242],['食堂',92,242],
+   ['小门',94,270]].forEach(function(L){
+    mapC.strokeText(L[0],L[1],L[2]);
+    mapC.fillText(L[0],L[1],L[2]);
+  });
+  mapC.textAlign='left';mapC.textBaseline='alphabetic';
   var px=mx(player.x),py=my(player.y);
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   mapC.strokeStyle='#fff';mapC.lineWidth=3;
@@ -1918,8 +2891,9 @@ function drawMap(){
   mapC.strokeStyle='#fff';mapC.lineWidth=2;mapC.stroke();
 }
 document.getElementById('btnHome').addEventListener('click',function(){
+  clearSitLayup();
   player.jumpH=0;player.jumpV=0;player.stunT=0;
-  player.x=START.x;player.y=START.y;player.yaw=player.yawT=START.yaw;player.pitch=player.pitchT=START.pitch;
+  player.groundH=0;player.x=START.x;player.y=START.y;player.yaw=player.yawT=START.yaw;player.pitch=player.pitchT=START.pitch;
 });
 var duskTarget=0,duskT=0;
 var btnDusk=document.getElementById('btnDusk');
@@ -2102,9 +3076,10 @@ function updateTrail(dt){
   if(b.trailT>0)b.trailT-=dt;
   if(b.trailCd>0)b.trailCd-=dt;
   var sp=ballSpeed(b);
-  if(b.kind==='football'&&b.state==='flying'&&sp>11.5&&
-     (b.trailT>0||b.z>b.radius+0.25)&&b.trailCd<=0){
-    spawnTrailGhost(b,Math.min(1,(sp-11.5)/16));
+  var rainbowArc=b.rainbowT>0&&b.state==='drib';
+  if(b.kind==='football'&&(rainbowArc||(b.state==='flying'&&sp>11.5&&
+     (b.trailT>0||b.z>b.radius+0.25)))&&b.trailCd<=0){
+    spawnTrailGhost(b,rainbowArc?0.55:Math.min(1,(sp-11.5)/16));
     b.trailCd=0.017;
   }
   for(var i=0;i<TRAIL_N;i++){
@@ -2140,7 +3115,7 @@ function resetBall(b){
   b.x=b.home.x;b.y=b.home.y;b.z=groundHeight(b.x,b.y)+b.radius;
   b.vx=b.vy=b.vz=0;b.state='idle';b.scored=false;b.goalArmed=true;b.resetTimer=0;
   b.awayTimer=0;b.side=1;b.sideCur=1;b.curve=0;b.shotCurve=0;
-  b.cutT=0;b.pushT=0;b.trailT=0;b.touchCd=0;
+  b.cutT=0;b.pushT=0;b.rainbowT=0;b.trailT=0;b.touchCd=0;
   syncBall(b);
 }
 function resetAllBasketballs(){BASKETBALLS.forEach(resetBall);}
@@ -2160,19 +3135,19 @@ document.getElementById('btnClearScore').addEventListener('click',function(){
   score.basket=0;score.foot=0;updateScore(false);
 });
 document.getElementById('btnBasket').addEventListener('click',function(){
-  ensureAudio();
+  ensureAudio();clearSitLayup();
   if(typeof duel!=='undefined'&&duel.active)endDuel(false);
   if(typeof fduel!=='undefined'&&fduel.active)endFootballDuel(false);
   resetAllBasketballs();
-  player.jumpH=0;player.jumpV=0;player.stunT=0;player.x=5.2;player.y=-41.9;player.yaw=player.yawT=-0.1;player.pitch=player.pitchT=0.03;
-  showHint('到篮球场了，每块场都有球 · 看台下那块能找大B哥、小B哥单挑');
+  player.jumpH=0;player.jumpV=0;player.stunT=0;player.groundH=0;player.x=5.2;player.y=-41.9;player.yaw=player.yawT=-0.1;player.pitch=player.pitchT=0.03;
+  showHint('到篮球场了，每块场都有球 · 场边长椅能坐 · 看台下那块能找大B哥、小B哥单挑');
 });
 document.getElementById('btnFoot').addEventListener('click',function(){
-  ensureAudio();
+  ensureAudio();clearSitLayup();
   if(typeof duel!=='undefined'&&duel.active)endDuel(false);
   if(typeof fduel!=='undefined'&&fduel.active)endFootballDuel(false);
   resetBall(FOOTBALL);
-  player.jumpH=0;player.jumpV=0;player.stunT=0;player.x=28;player.y=65.4;player.yaw=player.yawT=0;player.pitch=player.pitchT=0;
+  player.jumpH=0;player.jumpV=0;player.stunT=0;player.groundH=0;player.x=28;player.y=65.4;player.yaw=player.yawT=0;player.pitch=player.pitchT=0;
   showHint('到足球场了，带球往前走球贴脚 · 蓄力过半起球 · 章皓萎在场边能单挑');
 });
 
@@ -2189,11 +3164,16 @@ function maybeHint(key,text){
 }
 function ballSpeed(b){return Math.hypot(b.vx,b.vy,b.vz);}
 function desiredAction(){
+  if(sitting||sitBlend>0.02)return null;
   if(charging)return chargeKind;
   if(typeof duel!=='undefined'&&duel.active&&duel.phase!=='player')return null;
   if(typeof fduel!=='undefined'&&fduel.active&&fduel.phase!=='player')return null;
   var held=heldBall();
-  if(held){BASKETBALL=held;return 'shoot';}
+  if(held){BASKETBALL=held;
+    if(dunk.active)return 'dunk';
+    if(layup.active)return 'layup';
+    if(jumpshot.active)return 'shoot';
+    return dunkHoop()?'dunk':(layupHoop()?'layup':'shoot');}
   var nb=nearestBall(2.3);
   if(nb){BASKETBALL=nb;
     if(nb.z<2.4&&ballSpeed(nb)<7)return 'pickup';
@@ -2204,16 +3184,20 @@ function desiredAction(){
 }
 function refreshAction(){
   var a=desiredAction();
+  refreshJumpBtn();
   dropBtn.style.display=heldBall()?'block':'none';
   if(a===currentAction)return;
   currentAction=a;
   if(!a){actionBtn.style.display='none';return;}
   actionBtn.style.display='block';
-  actionBtn.textContent=a==='pickup'?'拿球':(a==='shoot'?'投篮':'射门');
+  actionBtn.textContent=a==='pickup'?'拿球':(a==='shoot'?'投篮':(a==='layup'?'上篮':(a==='dunk'?'扣篮':'射门')));
   if(a==='pickup')maybeHint('pickup','靠近篮球了，点「拿球」');
+  else if(a==='dunk')maybeHint('dunk','冲到篮下了！点「扣篮」挂筐');
+  else if(a==='layup')maybeHint('layup','禁区内点「上篮」：跑两步起跳挑篮/打板，命中率高');
   else if(a==='kick')maybeHint('kick','按住「射门」蓄力：轻点贴地 · 过半起球弧线射门 · 绿区最准');
 }
 function doPickup(ball){
+  if(sitting)return;
   var b=ball||nearestBall(2.6);
   if(!b)return;
   BASKETBALL=b;
@@ -2222,9 +3206,10 @@ function doPickup(ball){
   }
   b.state='held';b.vx=b.vy=b.vz=0;b.scored=false;b.resetTimer=0;
   tone(520,0.09,'triangle',0.15,760);
-  maybeHint('shoot','面对篮筐，按住「投篮」蓄力，松开投出 · 绿区最准');
+  maybeHint('shoot','按住「投篮」蓄力投出，或点「跳投」起跳出手 · 禁区内点「上篮」');
 }
 function doDrop(){
+  if(layup.active||jumpshot.active||sitting)return;
   var b=heldBall();
   if(!b)return;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
@@ -2302,6 +3287,492 @@ function doShoot(power){
   tone(340,0.16,'sine',0.08,620);
   syncBall(b);
 }
+
+/* ================================================================
+   上篮 / 跳投 / 扣篮 / 长椅 / 起球
+   - 禁区内持球: action button becomes 上篮 (tap: two steps, jump,
+     soft finish or bank shot, high make rate)
+   - 持球时「跳」变「跳投」: tap for a scripted jump shot,
+     fixed 78.91% make rate (duel: close defence can block it)
+   - 按住跑冲到篮下: buttons become 扣篮 (slam + hang + board shake)
+   - 带足球时跳键隐藏; 场边长椅能坐下看球场
+   - 单挑每回合先起球: defender bounce/foot-passes to the attacker,
+     offence clock starts on the catch
+   ================================================================ */
+var layup={active:false,t:0,runT:0.4,hoop:null,ball:null,fromX:0,fromY:0,
+           toX:0,toY:0,side:1,bank:false,released:false,jumped:false};
+var jumpshot={active:false,t:0,hoop:null,ball:null,released:false,jumped:false};
+var dunk={active:false,t:0,runT:0.4,hoop:null,ball:null,fromX:0,fromY:0,
+          toX:0,toY:0,side:1,slammed:false,jumped:false,hangH:1.35};
+var checkBall={active:false,t:0,dur:0.9,sport:'basket',attacker:'player',
+               ball:null,fromX:0,fromY:0,toX:0,toY:0,bounced:false,
+               catchAnim:false,prevE:0};
+var sitBench=null,sitSeatX=0,sitSeatY=0,sitFromX=0,sitFromY=0,nearBench=null;
+var jumpBtn=document.getElementById('jumpBtn'),jumpBtnLabel='跳';
+var sitBtn=document.getElementById('sitBtn');
+function hoopDir(h){return h.boardY>h.rimY?1:-1;}
+function nearestHoop(){
+  var best=null,bd=1e9;
+  for(var i=0;i<HOOPS.length;i++){var h=HOOPS[i];
+    var d=Math.hypot(h.x-player.x,h.rimY-player.y);
+    if(d<bd){bd=d;best=h;}
+  }
+  return best;
+}
+function layupHoop(){
+  if(!heldBall())return null;
+  var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw),best=null,bd=1e9;
+  for(var i=0;i<HOOPS.length;i++){var h=HOOPS[i];
+    var dx=h.x-player.x,dy=h.rimY-player.y,D=Math.hypot(dx,dy);
+    if(D<0.01)continue;
+    var dir=hoopDir(h);
+    var inKey=Math.abs(player.x-h.x)<=2.45&&
+      (player.y-h.rimY)*(-dir)>=-2.3&&(player.y-h.rimY)*(-dir)<=3.5;
+    var dot=(dx*fx+dy*fy)/D;
+    if(inKey&&D<=4.6&&dot>-0.35&&D<bd){bd=D;best=h;}
+  }
+  return best;
+}
+function dunkHoop(){
+  /* sprinting with the ball into the paint, facing the rim */
+  if(!heldBall()||!(sprinting||keys['shift'])||!playerMoving)return null;
+  if(charging||layup.active||jumpshot.active||dunk.active||sitting)return null;
+  var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw),best=null,bd=1e9;
+  for(var i=0;i<HOOPS.length;i++){var h=HOOPS[i];
+    var dx=h.x-player.x,dy=h.rimY-player.y,D=Math.hypot(dx,dy);
+    if(D<0.01||D>3.8)continue;
+    var dir=hoopDir(h);
+    var inKey=Math.abs(player.x-h.x)<=2.6&&
+      (player.y-h.rimY)*(-dir)>=-2.3&&(player.y-h.rimY)*(-dir)<=3.8;
+    if(inKey&&(dx*fx+dy*fy)/D>0.25&&D<bd){bd=D;best=h;}
+  }
+  return best;
+}
+function refreshJumpBtn(){
+  if(!jumpBtn)return;
+  /* no jump button while dribbling the football */
+  jumpBtn.style.display=(FOOTBALL.state==='drib')?'none':'block';
+  var label=heldBall()?((dunk.active||dunkHoop())?'扣篮':'跳投'):'跳';
+  if(label!==jumpBtnLabel){
+    jumpBtnLabel=label;jumpBtn.textContent=label;
+    jumpBtn.style.fontSize=label.length>1?'15px':'17px';
+  }
+}
+function clearSitLayup(){
+  sitting=false;sitBlend=0;sitBench=null;nearBench=null;
+  layup.active=false;jumpshot.active=false;dunk.active=false;
+  checkBall.active=false;
+  if(typeof heroMove!=='undefined'&&heroMove.kind&&
+     ['layup','jumpshot','dunk','pass','catch'].indexOf(heroMove.kind)>=0)
+    heroMove.kind=null;
+  if(sitBtn)sitBtn.style.display='none';
+}
+function scriptedShotActive(){return layup.active||jumpshot.active||dunk.active;}
+function duelAttacking(){
+  return typeof duel!=='undefined'&&duel.active&&duel.phase==='player';
+}
+function doLayup(){
+  var b=heldBall(),h=layupHoop();
+  if(!b||!h||scriptedShotActive()||charging||sitting||player.jumpH>0.04)return;
+  var dir=hoopDir(h);
+  var side=Math.abs(player.x-h.x)<0.25?(b.side||1):(player.x>=h.x?1:-1);
+  layup.active=true;layup.t=0;layup.hoop=h;layup.ball=b;layup.side=side;
+  layup.fromX=player.x;layup.fromY=player.y;
+  layup.toX=h.x+side*0.38;layup.toY=h.rimY-dir*1.25;
+  var runDist=Math.hypot(layup.toX-player.x,layup.toY-player.y);
+  layup.runT=Math.max(0.34,Math.min(0.72,runDist/5.4));
+  layup.bank=Math.abs(player.x-h.x)>0.85;
+  layup.released=false;layup.jumped=false;
+  heroMove={kind:'layup',t:0,dur:layup.runT+0.24,dir:side};
+  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  tone(420,0.12,'triangle',0.09,640);
+}
+function updateLayup(dt){
+  var h=layup.hoop;
+  layup.t+=dt;
+  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  if(layup.t<layup.runT){
+    var p=layup.t/layup.runT,k=p*p*(3-2*p);
+    var tx=layup.fromX+(layup.toX-layup.fromX)*k;
+    var ty=layup.fromY+(layup.toY-layup.fromY)*k;
+    playerVelX=(tx-player.x)/Math.max(dt,0.001);
+    playerVelY=(ty-player.y)/Math.max(dt,0.001);
+    tryMove(tx,ty);
+    player.bob+=dt*11.5;
+    playerMoving=true;
+  }else{
+    playerMoving=false;playerVelX=0;playerVelY=0;
+    if(!layup.jumped){
+      layup.jumped=true;
+      player.jumpV=3.6;player.jumpH=Math.max(player.jumpH,0.02);
+      thump(0.16,82);
+    }
+  }
+  if(layup.t>=layup.runT+0.22&&!layup.released)releaseLayup();
+  if(layup.t>=layup.runT+0.32)layup.active=false;
+}
+function releaseLayup(){
+  layup.released=true;
+  var b=layup.ball,h=layup.hoop,dir=hoopDir(h),side=layup.side;
+  if(!b||b.state!=='held'){layup.active=false;return;}
+  var dx=h.x-player.x,dy=h.rimY-player.y,D=Math.hypot(dx,dy)||1;
+  b.x=player.x+dx/D*0.62;b.y=player.y+dy/D*0.62;
+  b.z=player.groundH+player.jumpH+1.95;
+  var sep=duelAttacking()?Math.hypot(player.x-OPP.x,player.y-OPP.y):99;
+  var makeP=duelAttacking()
+    ?((OPP.stun>0||sep>2.6)?0.92:(sep>1.8?0.84:0.68)):0.90;
+  var make=Math.random()<makeP;
+  if(duelAttacking()){
+    duel.shotDist=D;duel.shooter='player';duel.phase='shot';
+    duel.shotTimer=0;duel.shotScored=false;OPP.jumpT=0.55;
+    if(sep<1.35&&OPP.stun<=0&&Math.random()<OPP.diff.block*0.6){
+      b.state='flying';b.scored=false;
+      var kx=(player.x-OPP.x)/(sep||1),ky=(player.y-OPP.y)/(sep||1);
+      b.vx=kx*3.4-dy/D*1.6;b.vy=ky*3.4+dx/D*1.6;b.vz=1.3;
+      toast('被'+OPP.name+'盖了！');oppSay(pickTaunt(TAUNTS.block));
+      thump(0.3,120);syncBall(b);return;
+    }
+  }
+  var gx,gy,gz,T;
+  if(layup.bank){gx=h.x+side*0.15;gy=h.boardY;gz=3.42;T=0.56;}
+  else{gx=h.x;gy=h.rimY;gz=3.5;T=0.48;}
+  if(!make){gx+=(Math.random()<0.5?-1:1)*0.42;gz-=0.12;}
+  b.state='flying';b.scored=false;
+  b.vx=(gx-b.x)/T;b.vy=(gy-b.y)/T;
+  b.vz=(gz-b.z)/T+0.5*GRAV*T;
+  toast(layup.bank?'打板上篮！':'上篮！');
+  tone(520,0.16,'sine',0.08,820);
+  syncBall(b);
+}
+function doJumpShot(){
+  var b=heldBall();
+  if(!b||scriptedShotActive()||sitting||player.jumpH>0.04||player.stunT>0)return;
+  if(charging){ /* tapping 跳投 cancels the charge shot */
+    charging=false;chargeKind=null;
+    powerWrap.style.display='none';actionBtn.classList.remove('charging');
+  }
+  var h=nearestHoop();
+  if(!h)return;
+  jumpshot.active=true;jumpshot.t=0;jumpshot.hoop=h;jumpshot.ball=b;
+  jumpshot.released=false;jumpshot.jumped=false;
+  heroMove={kind:'jumpshot',t:0,dur:1.05,dir:b.side||1};
+  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+}
+function updateJumpShot(dt){
+  jumpshot.t+=dt;
+  if(!jumpshot.released)
+    player.yawT=Math.atan2(-(jumpshot.hoop.x-player.x),
+                           jumpshot.hoop.rimY-player.y);
+  playerMoving=false;playerVelX=0;playerVelY=0;
+  if(jumpshot.t>=0.2&&!jumpshot.jumped){
+    jumpshot.jumped=true;
+    player.jumpV=4.4;player.jumpH=Math.max(player.jumpH,0.02);
+    thump(0.15,80);
+  }
+  if(jumpshot.t>=0.52&&!jumpshot.released)releaseJumpShot();
+  if(jumpshot.t>=0.92)jumpshot.active=false;
+}
+function releaseJumpShot(){
+  jumpshot.released=true;
+  var b=jumpshot.ball,h=jumpshot.hoop;
+  if(!b||b.state!=='held'){jumpshot.active=false;return;}
+  var dx=h.x-player.x,dy=h.rimY-player.y,D=Math.hypot(dx,dy)||1;
+  b.x=player.x+dx/D*0.55;b.y=player.y+dy/D*0.55;
+  b.z=player.groundH+player.jumpH+2.0;
+  var dist=Math.hypot(h.x-b.x,h.rimY-b.y);
+  if(duelAttacking()){
+    var sep=Math.hypot(player.x-OPP.x,player.y-OPP.y);
+    duel.shotDist=D;duel.shooter='player';duel.phase='shot';
+    duel.shotTimer=0;duel.shotScored=false;OPP.jumpT=0.55;
+    if(sep<1.35&&OPP.stun<=0&&Math.random()<OPP.diff.block){
+      b.state='flying';b.scored=false;
+      var kx=(player.x-OPP.x)/(sep||1),ky=(player.y-OPP.y)/(sep||1);
+      b.vx=kx*3.2-dy/D*1.5;b.vy=ky*3.2+dx/D*1.5;b.vz=1.2;
+      toast('被'+OPP.name+'盖了！');oppSay(pickTaunt(TAUNTS.block));
+      thump(0.3,120);syncBall(b);return;
+    }
+  }
+  /* fixed 78.91% make rate, wherever you shoot from */
+  var make=Math.random()<0.7891;
+  var gx=h.x+(make?0:(Math.random()<0.5?-0.42:0.42));
+  var T=Math.min(2.4,0.72+dist*0.065);
+  b.state='flying';b.scored=false;
+  b.vx=(gx-b.x)/T;b.vy=(h.rimY-b.y)/T;
+  b.vz=(3.05-b.z)/T+0.5*GRAV*T;
+  toast('跳投！');
+  tone(340,0.16,'sine',0.08,620);
+  syncBall(b);
+}
+function doDunk(){
+  var b=heldBall(),h=dunkHoop()||layupHoop();
+  if(!b||!h||scriptedShotActive()||sitting||player.jumpH>0.04)return;
+  if(charging){
+    charging=false;chargeKind=null;
+    powerWrap.style.display='none';actionBtn.classList.remove('charging');
+  }
+  var dir=hoopDir(h);
+  var side=Math.abs(player.x-h.x)<0.25?(b.side||1):(player.x>=h.x?1:-1);
+  dunk.active=true;dunk.t=0;dunk.hoop=h;dunk.ball=b;dunk.side=side;
+  dunk.fromX=player.x;dunk.fromY=player.y;
+  dunk.toX=h.x+side*0.25;dunk.toY=h.rimY-dir*1.15;
+  var runDist=Math.hypot(dunk.toX-player.x,dunk.toY-player.y);
+  dunk.runT=Math.max(0.28,Math.min(0.55,runDist/6.2));
+  dunk.slammed=false;dunk.jumped=false;
+  heroMove={kind:'dunk',t:0,dur:dunk.runT+1.05,dir:side};
+  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  tone(300,0.18,'triangle',0.1,560);
+}
+function updateDunk(dt){
+  var h=dunk.hoop,dir=hoopDir(h);
+  dunk.t+=dt;
+  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  var slamT=dunk.runT+0.42,hangEnd=slamT+0.55;
+  if(dunk.t<dunk.runT){
+    var p=dunk.t/dunk.runT,k=p*p*(3-2*p);
+    var tx=dunk.fromX+(dunk.toX-dunk.fromX)*k;
+    var ty=dunk.fromY+(dunk.toY-dunk.fromY)*k;
+    playerVelX=(tx-player.x)/Math.max(dt,0.001);
+    playerVelY=(ty-player.y)/Math.max(dt,0.001);
+    tryMove(tx,ty);
+    player.bob+=dt*13;
+    playerMoving=true;
+  }else{
+    playerMoving=false;playerVelX=0;playerVelY=0;
+    if(!dunk.jumped){
+      dunk.jumped=true;
+      player.jumpV=5.6;player.jumpH=Math.max(player.jumpH,0.02);
+      thump(0.2,76);
+    }
+    /* drift in under the rim while airborne */
+    var hx=h.x,hy=h.rimY-dir*0.55;
+    player.x+=(hx-player.x)*Math.min(1,dt*5);
+    player.y+=(hy-player.y)*Math.min(1,dt*5);
+  }
+  if(dunk.t>=slamT&&!dunk.slammed)slamDunk();
+  if(dunk.slammed&&dunk.t<hangEnd){
+    /* hanging on the rim, swinging a little */
+    player.jumpH=dunk.hangH+Math.sin(dunk.t*6.2)*0.035;
+    player.jumpV=0;
+  }
+  if(dunk.t>=hangEnd){
+    dunk.active=false;
+    player.jumpV=0; /* drop from the rim, landT squash on landing */
+  }
+}
+function slamDunk(){
+  dunk.slammed=true;
+  var b=dunk.ball,h=dunk.hoop,dir=hoopDir(h);
+  dunk.hangH=Math.max(1.15,player.jumpH);
+  h.shakeT=0.85;
+  thump(0.55,58);
+  tone(180,0.4,'triangle',0.16,90);
+  spawnParticles(h.x,h.rimY,3.0,26,[0xffd75e,0xffffff,0xd96a28],2.0,1.6);
+  toast('扣篮！');
+  if(typeof crowdCheer==='function')crowdCheer(true);
+  if(b){
+    b.x=h.x;b.y=h.rimY;b.z=2.92;
+    b.state='flying';b.scored=true; /* scored by hand, below */
+    b.vx=dunk.side*0.7;b.vy=-dir*1.5;b.vz=-3.4;
+    syncBall(b);
+  }
+  score.basket++;
+  if(duelAttacking()){
+    duel.shotDist=1.2;duel.shooter='player';duel.phase='shot';
+    duel.shotTimer=0;duel.shotScored=true;duel.p+=1;
+    OPP.stun=Math.max(OPP.stun,1.6);OPP.jumpT=0.4;
+    oppSay(pickTaunt(['这扣篮？！我服了','哇靠，挂筐了？！',
+                      '这谁防得住啊……','奶娃扣篮，离谱！']),3.0);
+  }
+  updateScore(true);scoreSound();
+}
+function updateHoopShake(dt){
+  for(var i=0;i<HOOPS.length;i++){var h=HOOPS[i];
+    if(!h.board)continue;
+    if(h.shakeT>0){
+      h.shakeT-=dt;
+      var env=Math.max(0,h.shakeT/0.85);
+      var off=Math.sin(h.shakeT*46)*0.045*env;
+      h.board.position.z=-h.boardY+off;
+      h.rim.position.y=3.05+Math.sin(h.shakeT*46+1.2)*0.03*env;
+      h.net.position.y=2.83+Math.sin(h.shakeT*46+1.2)*0.035*env;
+      if(h.shakeT<=0){
+        h.board.position.z=-h.boardY;h.rim.position.y=3.05;
+        h.net.position.y=2.83;
+      }
+    }
+  }
+}
+/* --- bench sitting --- */
+function benchNear(){
+  var best=null,bd=1e9;
+  for(var i=0;i<BENCHES.length;i++){var b=BENCHES[i];
+    if((player.x-b.x)*b.faceDir<0.2)continue;
+    var cy=Math.max(b.y-1.35,Math.min(b.y+1.35,player.y));
+    var d=Math.hypot(player.x-b.x,player.y-cy);
+    if(d<1.45&&d<bd){bd=d;best=b;}
+  }
+  return best;
+}
+function refreshSit(){
+  if(!sitBtn)return;
+  if(sitting){
+    sitBtn.style.display='block';
+    sitBtn.textContent=(typeof eating!=='undefined'&&eating.active)
+      ?'吃饭中':'起身';
+    return;
+  }
+  nearBench=benchNear();
+  var eligible=nearBench&&!heldBall()&&FOOTBALL.state!=='drib'&&
+    !charging&&!scriptedShotActive()&&!checkBall.active&&
+    player.jumpH<=0.04&&!dlgNpc&&
+    !(typeof duel!=='undefined'&&duel.active)&&
+    !(typeof fduel!=='undefined'&&fduel.active);
+  sitBtn.style.display=eligible?'block':'none';
+  if(eligible){
+    sitBtn.textContent='坐下';
+    maybeHint('bench','走近长椅了，点「坐下」歇会儿看球场');
+  }else if(nearBench&&heldBall()){
+    maybeHint('benchball','长椅能坐，先把球放下再坐');
+  }
+}
+function doSitToggle(){
+  if(typeof eating!=='undefined'&&eating.active)return;
+  if(sitting){
+    sitting=false;
+    showHint('起身了，接着逛');
+    tone(380,0.12,'triangle',0.08,560);
+    refreshSit();return;
+  }
+  var b=nearBench||benchNear();
+  if(!b||heldBall()||FOOTBALL.state==='drib'||scriptedShotActive())return;
+  sitting=true;sitBench=b;
+  sitFromX=player.x;sitFromY=player.y;
+  sitSeatY=Math.max(b.y-1.05,Math.min(b.y+1.05,player.y));
+  if(b.withBag)sitSeatY=Math.min(sitSeatY,b.y+0.05);
+  sitSeatX=b.x+b.faceDir*0.26;
+  sitYaw=-b.faceDir*Math.PI/2;
+  player.yawT=sitYaw;
+  showHint('坐下了，滑动转视角看球场，点「起身」站起来');
+  tone(320,0.14,'triangle',0.08,480);
+  refreshSit();
+}
+function updateSit(dt){
+  var target=sitting?1:0;
+  if(sitBlend<target)sitBlend=Math.min(target,sitBlend+dt/0.38);
+  else if(sitBlend>target)sitBlend=Math.max(target,sitBlend-dt/0.38);
+  if(sitBench&&(sitting||sitBlend>0)){
+    var k=sitBlend*sitBlend*(3-2*sitBlend);
+    if(sitting){
+      player.x=sitFromX+(sitSeatX-sitFromX)*k;
+      player.y=sitFromY+(sitSeatY-sitFromY)*k;
+    }else{
+      var standX=sitSeatX+sitBench.faceDir*0.78;
+      player.x=standX+(sitSeatX-standX)*k;
+      player.y=sitSeatY;
+      if(sitBlend<=0)sitBench=null;
+    }
+  }
+}
+sitBtn.addEventListener('pointerdown',function(e){
+  e.preventDefault();ensureAudio();doSitToggle();
+});
+/* --- 起球: defender passes to the attacker to start a possession --- */
+function startCheckBall(sport,attacker){
+  var ball=sport==='basket'?MAIN_BALL:FOOTBALL;
+  var npc=sport==='basket'?OPP:ZHANG;
+  var def=attacker==='player'?npc:player;
+  var att=attacker==='player'?player:npc;
+  var dx=att.x-def.x,dy=att.y-def.y,D=Math.hypot(dx,dy)||1;
+  var ux=dx/D,uy=dy/D;
+  var lead=sport==='basket'?0.55:0.68;
+  checkBall.active=true;checkBall.t=0;checkBall.sport=sport;
+  checkBall.attacker=attacker;checkBall.ball=ball;
+  checkBall.fromX=def.x+ux*lead;checkBall.fromY=def.y+uy*lead;
+  checkBall.toX=att.x-ux*lead;checkBall.toY=att.y-uy*lead;
+  var dist=Math.hypot(checkBall.toX-checkBall.fromX,
+                      checkBall.toY-checkBall.fromY);
+  checkBall.dur=sport==='basket'?0.9:Math.max(0.65,Math.min(1.0,dist/4.2));
+  checkBall.bounced=false;checkBall.catchAnim=false;checkBall.prevE=0;
+  ball.state='check';ball.vx=ball.vy=ball.vz=0;ball.scored=false;
+  ball.x=checkBall.fromX;ball.y=checkBall.fromY;
+  ball.z=sport==='basket'?1.05:ball.radius;
+  ball.cutT=0;ball.pushT=0;ball.rainbowT=0;ball.trailT=0;
+  syncBall(ball);
+  if(attacker==='player'){
+    npc.passT=0.55;
+    if(sport==='foot')npc.jumpT=0.35; /* little kick hop */
+  }else{
+    heroMove={kind:'pass',t:0,dur:0.55,dir:sport==='foot'?2:1};
+    if(sport==='foot')heroKick=1;
+  }
+  if(sport==='foot')thump(0.18,84);else tone(420,0.1,'triangle',0.07,600);
+}
+function updateCheckBall(dt){
+  if(!checkBall.active)return;
+  var b=checkBall.ball;
+  checkBall.t+=dt;
+  var p=Math.min(1,checkBall.t/checkBall.dur);
+  var e=checkBall.sport==='basket'?p:1-Math.pow(1-p,1.6);
+  var px=b.x,py=b.y;
+  b.x=checkBall.fromX+(checkBall.toX-checkBall.fromX)*e;
+  b.y=checkBall.fromY+(checkBall.toY-checkBall.fromY)*e;
+  if(checkBall.sport==='basket'){
+    b.z=1.05-Math.sin(p*Math.PI)*0.86;
+    if(p>=0.5&&!checkBall.bounced){
+      checkBall.bounced=true;
+      thump(0.22,95);
+      spawnParticles(b.x,b.y,0.1,6,[0xd8c8b0,0xb59a6a],0.8,1.0);
+    }
+  }else{
+    b.z=b.radius;
+    var disp=Math.hypot(b.x-px,b.y-py);
+    if(disp>0.0005){
+      _axis.set(-(b.y-py)/disp,0,-(b.x-px)/disp);
+      _quat.setFromAxisAngle(_axis,disp/b.radius);
+      b.mesh.quaternion.premultiply(_quat);
+    }
+  }
+  if(!checkBall.catchAnim&&checkBall.t>=checkBall.dur-0.28){
+    checkBall.catchAnim=true;
+    var npc=checkBall.sport==='basket'?OPP:ZHANG;
+    if(checkBall.attacker==='player')
+      heroMove={kind:'catch',t:0,dur:0.42,dir:1};
+    else npc.catchT=0.42;
+  }
+  syncBall(b);
+  if(p>=1)finishCheckBall();
+}
+function finishCheckBall(){
+  checkBall.active=false;
+  var b=checkBall.ball;
+  thump(0.14,90);
+  if(checkBall.sport==='basket'){
+    if(checkBall.attacker==='player'){
+      b.state='held';BASKETBALL=b;
+      duel.phase='player';duel.clock=18;duel.clockShown=-1;
+      showHint('接住了！你进攻：晃开'+OPP.name+'点「跳投」，禁区内点「上篮」，按住跑冲篮下能「扣篮」');
+    }else{
+      b.state='npc';b.npcOwner=OPP;BASKETBALL=b;
+      duel.phase='npc';duel.npcT=0;duel.npcShootT=-1;
+      duel.flipWindow=0;duel.stealCd=0;duel.blockCd=0;
+      OPP.dribbleSide=1;
+      showHint(OPP.name+'接住了，他进攻：贴近他，按钮亮起时「断球」/他起跳时「盖帽」');
+    }
+  }else{
+    if(checkBall.attacker==='player'){
+      b.state='drib';b.vx=b.vy=b.vz=0;b.curve=0;b.shotCurve=0;
+      fduel.phase='player';fduel.clock=25;
+      showHint('接住了！你进攻：变向/踩单车/彩虹过人晃开章皓萎再射门，别过中线出界');
+    }else{
+      b.state='npc';b.npcOwner=ZHANG;
+      fduel.phase='npc';fduel.npcT=0;fduel.npcShootT=-1;
+      fduel.flipWindow=0;fduel.stealCd=0;
+      ZHANG.dribbleSide=1;
+      showHint('章皓萎接住了，他进攻：贴近他，按钮亮起时点「断球」');
+    }
+  }
+  syncBall(b);
+}
 function smooth01(a,b,x){
   var t=Math.max(0,Math.min(1,(x-a)/(b-a)));
   return t*t*(3-2*t);
@@ -2326,7 +3797,7 @@ function bananaOmega(aimOff,T){
 }
 function doKick(power){
   var b=FOOTBALL;
-  b.resetTimer=0;b.scored=false;b.cutT=0;b.pushT=0;
+  b.resetTimer=0;b.scored=false;b.cutT=0;b.pushT=0;b.rainbowT=0;
   var fDuelShot=(typeof fduel!=='undefined'&&fduel.active&&fduel.phase==='player');
   var fSep=fDuelShot?Math.hypot(player.x-ZHANG.x,player.y-ZHANG.y):99;
   var fOpen=fSep+(ZHANG.stun>0?1.8:0);
@@ -2398,15 +3869,6 @@ function doKick(power){
   }
   if(fDuelShot){
     fduel.phase='shot';fduel.shooter='player';fduel.shotTimer=0;fduel.goalScored=false;
-    ZHANG.jumpT=0.5;
-    if(fSep<1.35&&ZHANG.stun<=0&&Math.random()<ZHANG.diff.block){
-      var fkx=(player.x-ZHANG.x)/(fSep||1),fky=(player.y-ZHANG.y)/(fSep||1);
-      b.state='flying';b.z=Math.max(b.z,b.radius);
-      b.vx=fkx*5.2-dirY*2.6;b.vy=fky*5.2+dirX*2.6;b.vz=2.0;
-      b.curve=0;b.shotCurve=0;b.touchCd=0.5;
-      toast('被章皓萎封堵了！');npcSay(ZHANG,pickTaunt(TAUNTS.fBlock));
-      thump(0.3,110);heroKick=1;syncBall(b);return;
-    }
     if(fOpen<1.8){
       var fDev=(Math.random()-0.5)*0.11;
       var fCos=Math.cos(fDev),fSin=Math.sin(fDev);
@@ -2427,7 +3889,10 @@ function doKick(power){
 }
 function startAction(){
   ensureAudio();
-  if(charging||!currentAction)return;
+  if(charging||!currentAction||scriptedShotActive()||sitting)return;
+  if(currentAction==='kick'&&FOOTBALL.rainbowT>0.32)return;
+  if(currentAction==='layup'){doLayup();return;}
+  if(currentAction==='dunk'){doDunk();return;}
   if(currentAction==='pickup'){doPickup();refreshAction();return;}
   charging=true;chargeKind=currentAction;chargePower=0;
   if(chargeKind==='shoot'){powerSweet.style.left='46%';powerSweet.style.width='12%';
@@ -2445,11 +3910,12 @@ function releaseAction(){
   chargeKind=null;currentAction='__force__';refreshAction();
 }
 /* --- dribble moves: 变向 (cut) and 踩单车 (stepover) --- */
-var dribbleCd={cut:0,step:0},lastCutDir=1;
+var dribbleCd={cut:0,step:0,rainbow:0},lastCutDir=1;
 var heroMove={kind:null,t:0,dur:0,dir:1};
 var burstX=0,burstY=0,burstT=0,stepBurstT=0,stepDir=1;
 var moveCutBtn=document.getElementById('moveCut'),
-    moveStepBtn=document.getElementById('moveStep');
+    moveStepBtn=document.getElementById('moveStep'),
+    moveRainbowBtn=document.getElementById('moveRainbow');
 function canDribble(){
   if(charging||heldBall())return false;
   if(typeof fduel!=='undefined'&&fduel.active&&fduel.phase!=='player')return false;
@@ -2461,9 +3927,12 @@ function refreshDribble(){
   var show=canDribble();
   moveCutBtn.style.display=show?'block':'none';
   moveStepBtn.style.display=show?'block':'none';
-  moveCutBtn.classList.toggle('cd',dribbleCd.cut>0);
-  moveStepBtn.classList.toggle('cd',dribbleCd.step>0);
-  if(show)maybeHint('dribble','球贴脚带：点「变向」横拨、「踩单车」绕球突破');
+  moveRainbowBtn.style.display=show?'block':'none';
+  var rainbowBusy=FOOTBALL.rainbowT>0;
+  moveCutBtn.classList.toggle('cd',dribbleCd.cut>0||rainbowBusy);
+  moveStepBtn.classList.toggle('cd',dribbleCd.step>0||rainbowBusy);
+  moveRainbowBtn.classList.toggle('cd',dribbleCd.rainbow>0||rainbowBusy);
+  if(show)maybeHint('dribble','球贴脚带：「变向」横拨、「踩单车」绕球、「彩虹过人」挑过头顶');
 }
 function moveDir(){
   if(joy.x<-0.2||keys['a'])return -1;
@@ -2485,7 +3954,7 @@ function moveReady(){
   return !heroMove.kind||heroMove.t>=heroMove.dur*0.55;
 }
 function doCut(){
-  if(dribbleCd.cut>0||!moveReady()||!canDribble()||!ensureControl())return;
+  if(dribbleCd.cut>0||FOOTBALL.rainbowT>0||!moveReady()||!canDribble()||!ensureControl())return;
   dribbleCd.cut=0.85;
   var dir=moveDir(),b=FOOTBALL;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
@@ -2500,7 +3969,7 @@ function doCut(){
   thump(0.16,85);
 }
 function doStep(){
-  if(dribbleCd.step>0||!moveReady()||!canDribble()||!ensureControl())return;
+  if(dribbleCd.step>0||FOOTBALL.rainbowT>0||!moveReady()||!canDribble()||!ensureControl())return;
   dribbleCd.step=1.6;
   stepDir=moveDir();stepBurstT=0.62;
   FOOTBALL.cutT=0;
@@ -2520,19 +3989,50 @@ function fireStepBurst(){
   spawnParticles(b.x,b.y,0.08,10,[0x4c8f3a,0x6fae58],1.2,1.6);
   thump(0.2,80);
 }
+function doRainbow(){
+  if(dribbleCd.rainbow>0||FOOTBALL.rainbowT>0||!moveReady()||
+     !canDribble()||!ensureControl())return;
+  dribbleCd.rainbow=2.8;
+  var b=FOOTBALL,dir=moveDir();
+  var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
+  var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
+  /* scoop it up over the head; the anchor in updateBall carries
+     it in an arc to land in front, still in close control.
+     Burst forward and a step sideways so you slip past the man
+     the ball just went over. */
+  b.cutT=0;b.pushT=0;b.rainbowT=0.85;b.rainbowDir=dir;
+  burstX=fx*4.6+rx*dir*2.1;burstY=fy*4.6+ry*dir*2.1;burstT=0.52;
+  heroMove={kind:'rainbow',t:0,dur:0.85,dir:dir};
+  if(typeof fduel!=='undefined'&&fduel.active&&fduel.phase==='player'&&
+     Math.hypot(player.x-ZHANG.x,player.y-ZHANG.y)<3.4&&ZHANG.stun<=0){
+    ZHANG.stun=Math.max(ZHANG.stun,1.3);
+    toast('彩虹过人！');
+    npcSay(ZHANG,'哎？！球从我头顶飞过去了');
+    tone(880,0.14,'triangle',0.14,1400);
+  }else{
+    maybeHint('rainbow','彩虹过人！球挑过头顶，落到身前接着带');
+    tone(560,0.16,'triangle',0.1,980);
+  }
+  spawnParticles(b.x,b.y,0.1,10,[0x4c8f3a,0x6fae58,0xffd75e],1.2,1.8);
+  thump(0.18,82);
+}
 moveCutBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doCut();});
 moveStepBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doStep();});
+moveRainbowBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doRainbow();});
 /* --- basketball moves: 变向运球 (crossover) + 转身过人 (spin) --- */
-var bbCd={cut:0,spin:0};
+var bbCd={cut:0,spin:0,behind:0};
 var bbCutBtn=document.getElementById('bbCut'),
-    bbSpinBtn=document.getElementById('bbSpin');
+    bbSpinBtn=document.getElementById('bbSpin'),
+    bbBehindBtn=document.getElementById('bbBehind');
 function refreshBbMoves(){
-  var show=!!heldBall()&&!charging;
+  var show=!!heldBall()&&!charging&&!scriptedShotActive();
   bbCutBtn.style.display=show?'block':'none';
   bbSpinBtn.style.display=show?'block':'none';
+  bbBehindBtn.style.display=show?'block':'none';
   bbCutBtn.classList.toggle('cd',bbCd.cut>0);
   bbSpinBtn.classList.toggle('cd',bbCd.spin>0);
-  if(show)maybeHint('bbmove','持球：变向/转身晃人；按住投篮蓄力、点「跳跃」跳起松手=跳投，更准更难盖');
+  bbBehindBtn.classList.toggle('cd',bbCd.behind>0);
+  if(show)maybeHint('bbmove','变向/转身/背后运球晃人 · 点「跳投」出手');
 }
 function duelShakeMove(){
   if(typeof duel!=='undefined'&&duel.active&&duel.phase==='player'&&
@@ -2571,25 +4071,49 @@ function doBbSpin(){
   tone(420,0.18,'triangle',0.1,760);
   duelShakeMove();
 }
+function doBbBehind(){
+  var b=heldBall();
+  if(!b||bbCd.behind>0||heroMove.kind||charging||scriptedShotActive())return;
+  bbCd.behind=2.2;
+  var startSide=b.side||1;
+  b.side=-startSide;               /* ball whips behind the back */
+  var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
+  var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
+  burstX=fx*2.9-rx*startSide*1.9;burstY=fy*2.9-ry*startSide*1.9;burstT=0.42;
+  heroMove={kind:'bbbehind',t:0,dur:0.6,dir:startSide};
+  spawnParticles(player.x,player.y,0.08,8,[0xd8c8b0,0xb59a6a],0.9,1.2);
+  tone(460,0.14,'triangle',0.1,780);
+  duelShakeMove();
+}
 function doJump(){
-  if(player.jumpH>0.01||player.stunT>0)return;
+  if(player.jumpH>0.01||player.stunT>0||sitting||sitBlend>0.02||
+     scriptedShotActive()||checkBall.active||FOOTBALL.state==='drib')return;
   player.jumpV=4.8;player.jumpH=0.02;
   tone(300,0.14,'sine',0.07,560);
 }
-document.getElementById('jumpBtn').addEventListener('pointerdown',function(e){
-  e.preventDefault();ensureAudio();doJump();
+function doJumpButton(){
+  if(sitting){doSitToggle();return;}
+  if(heldBall()){
+    if(dunkHoop())doDunk();else doJumpShot();
+  }else doJump();
+}
+jumpBtn.addEventListener('pointerdown',function(e){
+  e.preventDefault();ensureAudio();doJumpButton();
 });
 bbCutBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doBbCut();});
 bbSpinBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doBbSpin();});
+bbBehindBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doBbBehind();});
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
   if(e.repeat)return;
   if(heldBall()){
     if(k==='z')doBbCut();
     if(k==='x')doBbSpin();
+    if(k==='c')doBbBehind();
   }else{
     if(k==='z')doCut();
     if(k==='x')doStep();
+    if(k==='c')doRainbow();
   }
 });
 actionBtn.addEventListener('pointerdown',function(e){
@@ -2606,10 +4130,11 @@ dropBtn.addEventListener('pointerdown',function(e){
 });
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
-  if(k==='l'&&!e.repeat)doJump();
+  if(k==='l'&&!e.repeat)doJumpButton();
+  if(k==='g'&&!e.repeat)doSitToggle();
   if(k==='j'&&!e.repeat&&typeof doSteal==='function')doSteal();
   if(k==='k'&&!e.repeat&&typeof doBlock==='function')doBlock();
-  if(e.key===' '&&!e.repeat&&!currentAction)doJump();
+  if(e.key===' '&&!e.repeat&&!currentAction)doJumpButton();
   else if((e.key===' '||k==='f')&&!e.repeat)startAction();
   if(k==='r'){resetAllBasketballs();resetBall(FOOTBALL);}
 });
@@ -2625,6 +4150,7 @@ function reflect(b,nx,ny,nz,rest){
 function collideGeneric(b){
   if(b.z>2.4)return;
   for(var i=0;i<colliders.length;i++){var c=colliders[i];
+    if(c.z1!==undefined&&(b.z<c.z1-0.3||b.z>c.z2+0.3))continue;
     if(b.x<c.x1-b.radius||b.x>c.x2+b.radius||b.y<c.y1-b.radius||b.y>c.y2+b.radius)continue;
     var cx=Math.max(c.x1,Math.min(c.x2,b.x)),cy=Math.max(c.y1,Math.min(c.y2,b.y));
     var dx=b.x-cx,dy=b.y-cy,d2=dx*dx+dy*dy;
@@ -2724,6 +4250,7 @@ function collideGoals(b){
 }
 var _axis=new THREE.Vector3(),_quat=new THREE.Quaternion();
 function updateBall(b,dt,t){
+  if(b.state==='check'){syncBall(b);return;}
   if(b.state==='npc'){
     /* the duel opponent dribbles it: basketball bouncing at his side,
        football rolling just ahead of his feet */
@@ -2759,7 +4286,25 @@ function updateBall(b,dt,t){
     b.sideCur+=(b.side-b.sideCur)*Math.min(1,dt*11);
     var dist,side,z;
     var spinning=typeof heroMove!=='undefined'&&heroMove.kind==='bbspin';
-    if(charging){dist=0.85;side=0.18*b.sideCur;z=player.groundH+player.jumpH+1.78;}
+    if(typeof heroMove!=='undefined'&&heroMove.kind==='bbbehind'){
+      /* behind the back: front-side -> behind -> other front-side */
+      var bp=Math.min(1,heroMove.t/heroMove.dur);
+      dist=0.72-1.25*Math.sin(bp*Math.PI);
+      side=Math.cos(bp*Math.PI)*0.45*heroMove.dir;
+      z=player.groundH+0.72+0.22*Math.sin(bp*Math.PI);
+    }else if(jumpshot.active&&!jumpshot.released){
+      dist=0.62;side=0.18*b.sideCur;
+      z=player.groundH+player.jumpH+(jumpshot.t<0.2
+        ?1.05-0.3*Math.sin(jumpshot.t/0.2*Math.PI/2)
+        :1.35+0.65*smooth01(0.2,0.5,jumpshot.t));
+    }else if(dunk.active&&!dunk.slammed){
+      dist=0.52;side=0.30*dunk.side;
+      z=player.groundH+player.jumpH+1.55+0.55*smooth01(0.3,0.65,
+        Math.min(1,heroMove.t/heroMove.dur));
+    }else if(layup.active&&!layup.released&&layup.t>=layup.runT){
+      dist=0.62;side=0.30*layup.side;
+      z=player.groundH+player.jumpH+1.78;
+    }else if(charging){dist=0.85;side=0.18*b.sideCur;z=player.groundH+player.jumpH+1.78;}
     else if(spinning){dist=0.58;side=0.30*b.sideCur;z=player.groundH+0.92;}
     else if(playerMoving&&player.jumpH<=0.04){ /* dribble while walking */
       dist=0.85;side=0.42*b.sideCur;
@@ -2814,6 +4359,25 @@ function updateBall(b,dt,t){
       anchorY+=b.pushY*pushEnv;
       rate=8.5;
     }
+    var rainbowH=0;
+    if(b.rainbowT>0){
+      /* 彩虹过人: pull the ball in to the heel, flick it up over
+         the head (peak ~2.2m, clear of the defender) and drop it
+         in front, where close control picks it straight back up */
+      b.rainbowT-=dt;
+      var rProg=1-Math.max(0,b.rainbowT)/0.85;
+      var rDist=interpPts([[0,0.62],[0.18,0.28],[0.45,0.55],[0.75,1.25],[1,1.72]],rProg);
+      var rSide=Math.sin(rProg*Math.PI)*0.34*b.rainbowDir;
+      anchorX=player.x+dfx*rDist+drx*rSide+evx*0.05;
+      anchorY=player.y+dfy*rDist+dry*rSide+evy*0.05;
+      rainbowH=rProg<0.15?rProg/0.15*0.12
+        :Math.pow(Math.sin((rProg-0.15)/0.85*Math.PI),0.9)*2.05;
+      rate=17;
+      if(b.rainbowT<=0){
+        spawnParticles(b.x,b.y,0.08,8,[0x4c8f3a,0x6fae58],1.0,1.3);
+        thump(0.12,78);
+      }
+    }
     var kk=1-Math.exp(-dt*rate);
     var stepX=(anchorX-b.x)*kk,stepY=(anchorY-b.y)*kk;
     var stepLen=Math.hypot(stepX,stepY),maxStep=(esp+9)*dt;
@@ -2823,25 +4387,30 @@ function updateBall(b,dt,t){
     /* keep the ball out of the body while it swings around */
     var toBx=b.x+stepX-player.x,toBy=b.y+stepY-player.y;
     var toBd=Math.hypot(toBx,toBy);
-    if(toBd<0.52&&toBd>0.01){
+    if(b.rainbowT<=0&&toBd<0.52&&toBd>0.01){
       stepX+=toBx/toBd*(0.52-toBd);
       stepY+=toBy/toBd*(0.52-toBd);
     }
     b.x+=stepX;b.y+=stepY;
     var floorD=groundHeight(b.x,b.y)+b.radius;
-    b.z+=(floorD-b.z)*Math.min(1,dt*16);
+    if(b.rainbowT>0||rainbowH>0.01)b.z=floorD+rainbowH;
+    else b.z+=(floorD-b.z)*Math.min(1,dt*16);
     b.vz=0;b.curve=0;
     if(dt>0){
       var vBlend=Math.min(1,dt*18);
       b.vx+=(stepX/dt-b.vx)*vBlend;
       b.vy+=(stepY/dt-b.vy)*vBlend;
     }
-    collideGeneric(b);
-    collideGoals(b);
+    if(!(b.rainbowT>0&&b.z>1.15)){collideGeneric(b);collideGoals(b);}
     var disp=Math.hypot(stepX,stepY);
     if(disp>0.0005){
       _axis.set(-stepY/disp,0,-stepX/disp);
       _quat.setFromAxisAngle(_axis,disp/b.radius);
+      b.mesh.quaternion.premultiply(_quat);
+    }
+    if(b.rainbowT>0){
+      _axis.set(-dfy,0,-dfx);
+      _quat.setFromAxisAngle(_axis,dt*9);
       b.mesh.quaternion.premultiply(_quat);
     }
     if(Math.hypot(player.x-b.x,player.y-b.y)>2.7){
@@ -2967,10 +4536,12 @@ function updateBall(b,dt,t){
             duel.p+=pts;score.basket++;
             toast(pts===2?'三分！你得2分':'进了！你得1分');
             oppSay(pts===2?'我去，这三分……':'行啊你，有两下子');
+            crowdCheer(pts===2);
           }else{
             duel.n+=pts;
             toast(pts===2?OPP.name+'三分，得2分':OPP.name+'进了，得1分');
             oppSay(pts===2?'三分，学着点！':pickTaunt(TAUNTS.scored));
+            crowdSigh();
           }
           updateScore(true);scoreSound();
         }else{
@@ -2995,9 +4566,11 @@ function updateBall(b,dt,t){
             if(fduel.shooter==='player'){
               fduel.p++;toast('进球了！你 '+fduel.p+' : '+fduel.n);
               npcSay(ZHANG,'我去，这球……行啊你');
+              crowdCheer(false);
             }else{
               fduel.n++;toast('章皓萎进球了 '+fduel.p+' : '+fduel.n);
               npcSay(ZHANG,pickTaunt(TAUNTS.fScored));
+              crowdSigh();
             }
             b.resetTimer=0;
           }else{
@@ -3023,6 +4596,8 @@ function updateInteraction(dt,t){
     chargePower=Math.min(1,chargePower+dt/(chargeKind==='kick'?1.12:1.3));
     powerFill.style.width=(chargePower*100)+'%';
   }
+  updateCheckBall(dt);
+  updateHoopShake(dt);
   for(var bi=0;bi<BASKETBALLS.length;bi++)updateBall(BASKETBALLS[bi],dt,t);
   /* substep a fast football so it cannot tunnel through the
      posts, crossbar or net between frames */
@@ -3034,7 +4609,7 @@ function updateInteraction(dt,t){
   updateNets(dt);
   updateParticles(dt);
   /* auto-catch a slow basketball at your feet */
-  if(!heldBall()&&dropCooldown<=0&&
+  if(!heldBall()&&dropCooldown<=0&&!sitting&&!checkBall.active&&
      !(typeof duel!=='undefined'&&duel.active&&duel.phase!=='player')){
     var nb2=nearestBall(1.05);
     if(nb2){
@@ -3057,7 +4632,8 @@ function updateInteraction(dt,t){
   if(fb.state!=='drib'&&fb.state!=='npc'){
     var dF=Math.hypot(player.x-fb.x,player.y-fb.y);
     var ballSp=Math.hypot(fb.vx,fb.vy);
-    var captureBlocked=!!heldBall()||
+    var captureBlocked=!!heldBall()||sitting||checkBall.active||
+      fb.state==='check'||
       (typeof duel!=='undefined'&&duel.active)||
       (typeof fduel!=='undefined'&&fduel.active&&fduel.phase!=='player');
     if(!captureBlocked&&fb.touchCd<=0&&fb.z<0.85&&dF<1.08&&ballSp<10.5&&dF>0.01){
@@ -3080,8 +4656,10 @@ function updateInteraction(dt,t){
   }
   if(dribbleCd.cut>0)dribbleCd.cut-=dt;
   if(dribbleCd.step>0)dribbleCd.step-=dt;
+  if(dribbleCd.rainbow>0)dribbleCd.rainbow-=dt;
   if(bbCd.cut>0)bbCd.cut-=dt;
   if(bbCd.spin>0)bbCd.spin-=dt;
+  if(bbCd.behind>0)bbCd.behind-=dt;
   if(heroMove.kind){heroMove.t+=dt;if(heroMove.t>=heroMove.dur)heroMove.kind=null;}
   if(stepBurstT>0){
     /* the anchor sways the ball while the foot circles it;
@@ -3091,10 +4669,19 @@ function updateInteraction(dt,t){
   }
   updateDuel(dt,t);
   updateFootballDuel(dt,t);
+  updateInteriorDoors(dt);
+  updateMusic();
+  updateEating(dt);
+  updateHearts(dt);
+  updateStickers(dt,t);
+  if(player.x>=-24&&player.x<=24&&player.y>=-134.5&&player.y<=-117.5)
+    maybeHint('inside','进教学楼了：左手边楼梯上二楼，广播站在西边，食堂在东边');
   refreshDefense();
   refreshAction();
   refreshDribble();
   refreshBbMoves();
+  refreshSit();
+  refreshContext();
 }
 
 /* ================================================================
@@ -3116,7 +4703,6 @@ var TAUNTS={
   scored:['就这？防不住我','学着点！','这球进得漂亮吧','你的防守呢？'],
   fLose:['就这？回去练练再来','这片草皮还是我说了算','回去把射门练好了再来','大肚皮带球，果然不行啊，哈哈'],
   fWin:['服了服了，你是真会踢！','行啊你，这脚法绝了','我章皓萎认你这个对手！'],
-  fBlock:['封的就是你！','这球我收下了！','射门之前先过我这关！','就这脚法？'],
   fSteal:['拿来吧你！','球都带不稳，还单挑？','这球归我了！','带球别往我怀里送啊'],
   fScored:['就这？防不住我','学着点！','这球进得漂亮吧','你的防守呢？']
 };
@@ -3133,6 +4719,8 @@ function clampHalf(who,margin){
   who.y=Math.max(HALF.y1+margin,Math.min(HALF.y2-margin,who.y));
 }
 function duelPlacePlayer(x,y,yaw){
+  clearSitLayup();
+  player.groundH=0;
   player.x=x;player.y=y;player.yaw=player.yawT=yaw;
   player.pitch=player.pitchT=0.02;
   player.jumpH=0;player.jumpV=0;player.stunT=0;
@@ -3153,32 +4741,34 @@ function startDuel(npc,target){
   updateScore(true);
 }
 function duelPlayerPossession(first,msg,say){
-  duel.phase='player';duel.shooter='player';duel.clock=18;duel.clockShown=-1;
+  duel.phase='check';duel.shooter='player';duel.clock=18;duel.clockShown=-1;
   duel.warned=false;
   resetBall(MAIN_BALL);
-  MAIN_BALL.state='held';BASKETBALL=MAIN_BALL;
+  BASKETBALL=MAIN_BALL;
   duelPlacePlayer(26,-40.5,0);
   OPP.x=26;OPP.y=-38.1;OPP.yaw=Math.PI;OPP.stun=0;OPP.jumpT=0;
   if(!first){toast(msg||'你的球');oppSay(say||'来，过我试试');}
-  showHint('你进攻：半场内打，别过中线出界；变向/转身晃开'+OPP.name+'或蓄力跳投');
+  showHint('起球：'+OPP.name+'击地传球，接住再进攻');
+  startCheckBall('basket','player');
   updateScore(false);
 }
 function duelNpcPossession(msg,say){
-  duel.phase='npc';duel.shooter='npc';duel.npcT=0;duel.npcShootT=-1;
+  duel.phase='check';duel.shooter='npc';duel.npcT=0;duel.npcShootT=-1;
   duel.flipWindow=0;duel.stealCd=0;duel.blockCd=0;
   OPP.dribbleSide=1;OPP.stun=0;OPP.jumpT=0;
   resetBall(MAIN_BALL);
-  MAIN_BALL.state='npc';MAIN_BALL.npcOwner=OPP;BASKETBALL=MAIN_BALL;
+  BASKETBALL=MAIN_BALL;
   OPP.x=26;OPP.y=-40.5;OPP.yaw=0;
   duelPlacePlayer(26,-37.8,Math.PI);
   toast(msg||OPP.name+'的球');
   oppSay(say||'看我怎么过你');
-  showHint(OPP.name+'进攻：贴近他，按钮亮起时「断球」/他起跳时「盖帽」');
+  showHint('起球：你击地传给'+OPP.name+'，他接住才开始进攻');
+  startCheckBall('basket','npc');
   updateScore(false);
 }
 function endDuel(sayBye){
   if(!duel.active)return;
-  duel.active=false;duel.phase='idle';
+  duel.active=false;duel.phase='idle';checkBall.active=false;
   document.getElementById('btnDuelEnd').style.display='none';
   closeDialogue();
   resetBall(MAIN_BALL);
@@ -3192,7 +4782,7 @@ function duelOver(){
   toast(won?'你赢了！':OPP.name+'赢了');
   var line=won?pickTaunt(OPP===BIG_B?TAUNTS.winBig:TAUNTS.winSmall)
               :pickTaunt(OPP===BIG_B?TAUNTS.loseBig:TAUNTS.loseSmall);
-  if(won)scoreSound();
+  if(won){scoreSound();crowdCheer(true);}else crowdSigh();
   oppSay(line,3.4);
   spawnParticles(26,-42,2.2,50,[0xffd75e,0xd8232a,0xffffff,0x2e8a76],2.8,3.4);
   dlgNpc=OPP;
@@ -3225,20 +4815,17 @@ function blockWindowOpen(){
 }
 function refreshDefense(){
   var foot=(typeof fduel!=='undefined'&&fduel.active);
-  var show=foot?(fduel.phase==='npc'||
-      (fduel.phase==='shot'&&fduel.shooter==='npc'&&fduel.shotTimer<0.3))
+  var show=foot?fduel.phase==='npc'
     :duel.active&&(duel.phase==='npc'||
       (duel.phase==='shot'&&duel.shooter==='npc'&&duel.shotTimer<0.3));
   stealBtn.style.display=show?'block':'none';
-  blockBtn.style.display=show?'block':'none';
-  blockBtn.textContent=foot?'封堵':'盖帽';
+  /* football defence is 断球 only; 盖帽 is basketball-only */
+  blockBtn.style.display=(show&&!foot)?'block':'none';
   if(!show)return;
   if(foot){
     stealBtn.classList.toggle('cd',fduel.stealCd>0||player.stunT>0);
-    blockBtn.classList.toggle('cd',fduel.blockCd>0||player.stunT>0);
     stealBtn.classList.toggle('hot',fduel.phase==='npc'&&fduel.npcShootT<=0&&
       (fduel.flipWindow>0||fduel.touchWindow));
-    blockBtn.classList.toggle('hot',fBlockWindowOpen());
   }else{
     stealBtn.classList.toggle('cd',duel.stealCd>0||player.stunT>0);
     blockBtn.classList.toggle('cd',duel.blockCd>0||player.stunT>0);
@@ -3269,7 +4856,7 @@ function doSteal(){
   }
 }
 function doBlock(){
-  if(typeof fduel!=='undefined'&&fduel.active){doFootballBlock();return;}
+  if(typeof fduel!=='undefined'&&fduel.active)return;  /* football defence has no block button */
   if(!duel.active||duel.blockCd>0||player.stunT>0)return;
   if(duel.phase!=='npc'&&!(duel.phase==='shot'&&duel.shooter==='npc'))return;
   duel.blockCd=0.9;
@@ -3364,7 +4951,7 @@ function updateDuel(dt,t){
     if(pdist<1.6&&!duel.warned&&OPP.stun<=0){
       duel.warned=true;oppSay('球拿稳了！');
     }
-    if(pdist<1.45&&playerMoving&&!charging&&OPP.stun<=0&&duel.clock<15.5&&
+    if(pdist<1.45&&playerMoving&&!charging&&!scriptedShotActive()&&OPP.stun<=0&&duel.clock<15.5&&
        Math.random()<dt*OPP.diff.steal){
       spawnParticles(player.x,player.y,0.8,14,[0xffd75e,0xffffff,0xd8232a],1.7,2.2);
       tone(520,0.14,'triangle',0.16,300);
@@ -3435,6 +5022,8 @@ function updateBallNpc(a,dt,t){
   if(a.sayT>0){a.sayT-=dt;if(a.sayT<=0)a.saySprite.visible=false;}
   if(a.stun>0)a.stun-=dt;
   if(a.jumpT>0)a.jumpT-=dt;
+  if(a.passT>0)a.passT-=dt;
+  if(a.catchT>0)a.catchT-=dt;
   var distP=Math.hypot(player.x-a.x,player.y-a.y);
   var talking=dlgNpc===a;
   a.moving=false;
@@ -3529,6 +5118,20 @@ function updateBallNpc(a,dt,t){
       a.legR.rotation.x=-Math.sin(t*3.2+a.phase)*0.12;
     }
   }
+  if(a.passT>0){
+    var passEnv=Math.sin(Math.min(1,(0.55-a.passT)/0.55)*Math.PI);
+    a.armL.rotation.x=-0.4-1.15*passEnv;
+    a.armR.rotation.x=-0.4-1.15*passEnv;
+    a.armL.rotation.z=-0.2;a.armR.rotation.z=0.2;
+    a.body.rotation.x=0.14*passEnv;
+    if(a===ZHANG)a.legR.rotation.x=-0.85*passEnv;
+  }else if(a.catchT>0){
+    var catchEnv=Math.sin(Math.min(1,(0.42-a.catchT)/0.42)*Math.PI);
+    a.armL.rotation.x=-1.3*catchEnv-0.4*(1-catchEnv);
+    a.armR.rotation.x=-1.3*catchEnv-0.4*(1-catchEnv);
+    a.armL.rotation.z=-0.25;a.armR.rotation.z=0.25;
+    a.body.rotation.x=0.08*catchEnv;
+  }
   a.head.rotation.y=(!isOpp&&distP<12)
     ?Math.max(-0.7,Math.min(0.7,wrapAngle(Math.atan2(-(player.x-a.x),player.y-a.y)-a.yaw)))
     :Math.sin(t*0.4+a.phase)*0.25;
@@ -3539,16 +5142,16 @@ function updateBallNpc(a,dt,t){
 /* ================================================================
    足球单挑 vs 章皓萎 on the north half of the pitch (attacking the
    north goal). Turn-based possessions like the basketball duel:
-   player dribbles at his defence (变向/踩单车 stuns him, separation
-   at the shot sets quality), then he dribbles at the player, who
-   can 断球 on his touch/cut beat or 封堵 his shot. First to the
+   player dribbles at his defence (变向/踩单车/彩虹过人 stuns him,
+   separation at the shot sets quality), then he dribbles at the
+   player, who can 断球 on his touch/cut beat. First to the
    chosen goal count (3 or 5). Half-court bounds: handler crossing
    a line is a violation and loses possession.
    ================================================================ */
 var FHALF={x1:16,x2:40,y1:68,y2:92};
 var fduel={active:false,phase:'idle',p:0,n:0,target:3,shooter:'player',
            shotTimer:0,goalScored:false,clock:0,npcT:0,npcShootT:-1,
-           flipWindow:0,touchWindow:false,stealCd:0,blockCd:0,warned:false};
+           flipWindow:0,touchWindow:false,stealCd:0,warned:false};
 function fClamp(who,margin){
   who.x=Math.max(FHALF.x1+margin,Math.min(FHALF.x2-margin,who.x));
   who.y=Math.max(FHALF.y1+margin,Math.min(FHALF.y2-margin,who.y));
@@ -3558,7 +5161,7 @@ function fPlaceBall(x,y){
   FOOTBALL.vx=FOOTBALL.vy=FOOTBALL.vz=0;FOOTBALL.curve=0;
   FOOTBALL.state='idle';FOOTBALL.scored=false;FOOTBALL.goalArmed=true;
   FOOTBALL.resetTimer=0;FOOTBALL.touchCd=0;FOOTBALL.shotCurve=0;
-  FOOTBALL.cutT=0;FOOTBALL.pushT=0;FOOTBALL.trailT=0;syncBall(FOOTBALL);
+  FOOTBALL.cutT=0;FOOTBALL.pushT=0;FOOTBALL.rainbowT=0;FOOTBALL.trailT=0;syncBall(FOOTBALL);
 }
 function startFootballDuel(npc,target){
   ensureAudio();
@@ -3574,32 +5177,33 @@ function startFootballDuel(npc,target){
   updateScore(true);
 }
 function fPlayerPossession(first,msg,say){
-  fduel.phase='player';fduel.shooter='player';fduel.clock=25;fduel.warned=false;
+  fduel.phase='check';fduel.shooter='player';fduel.clock=25;fduel.warned=false;
   duelPlacePlayer(28,71,0);
   ZHANG.x=28;ZHANG.y=75.3;ZHANG.yaw=Math.PI;ZHANG.stun=0;ZHANG.jumpT=0;
-  fPlaceBall(28,71.75);
+  fPlaceBall(28,74.6);
   if(!first){toast(msg||'你的球');npcSay(ZHANG,say||'来，过我试试');}
-  showHint('你进攻：半场内带球，变向/踩单车晃开章皓萎再射门，别过中线出界');
+  showHint('起球：章皓萎脚推传，接住再进攻');
+  startCheckBall('foot','player');
   updateScore(false);
 }
 function fNpcPossession(msg,say){
-  fduel.phase='npc';fduel.shooter='npc';fduel.npcT=0;fduel.npcShootT=-1;
-  fduel.flipWindow=0;fduel.stealCd=0;fduel.blockCd=0;
+  fduel.phase='check';fduel.shooter='npc';fduel.npcT=0;fduel.npcShootT=-1;
+  fduel.flipWindow=0;fduel.stealCd=0;
   ZHANG.dribbleSide=1;ZHANG.stun=0;ZHANG.jumpT=0;
   ZHANG.x=28;ZHANG.y=71;ZHANG.yaw=0;
   duelPlacePlayer(28,74.8,Math.PI);
-  FOOTBALL.state='npc';FOOTBALL.npcOwner=ZHANG;
   FOOTBALL.vx=FOOTBALL.vy=FOOTBALL.vz=0;FOOTBALL.resetTimer=0;
   FOOTBALL.curve=0;FOOTBALL.shotCurve=0;FOOTBALL.trailT=0;
-  FOOTBALL.cutT=0;FOOTBALL.pushT=0;
+  FOOTBALL.cutT=0;FOOTBALL.pushT=0;FOOTBALL.rainbowT=0;
   toast(msg||'章皓萎的球');
   npcSay(ZHANG,say||'看我怎么过你');
-  showHint('章皓萎进攻：贴近他，按钮亮起时「断球」，他起脚时「封堵」');
+  showHint('起球：你脚推传给章皓萎，他接住才开始进攻');
+  startCheckBall('foot','npc');
   updateScore(false);
 }
 function endFootballDuel(sayBye){
   if(!fduel.active)return;
-  fduel.active=false;fduel.phase='idle';
+  fduel.active=false;fduel.phase='idle';checkBall.active=false;
   if(!duel.active)document.getElementById('btnDuelEnd').style.display='none';
   closeDialogue();
   resetBall(FOOTBALL);
@@ -3612,7 +5216,7 @@ function fDuelOver(){
   var won=fduel.p>=fduel.target;
   toast(won?'你赢了！':'章皓萎赢了');
   var line=won?pickTaunt(TAUNTS.fWin):pickTaunt(TAUNTS.fLose);
-  if(won)scoreSound();
+  if(won){scoreSound();crowdCheer(true);}else crowdSigh();
   npcSay(ZHANG,line,3.4);
   spawnParticles(28,80,2.2,50,[0xffd75e,0x1e6fd8,0xffffff,0x49a055],2.8,3.4);
   dlgNpc=ZHANG;
@@ -3639,59 +5243,6 @@ function fduelShakeMove(){
     npcSay(ZHANG,'哎？！脚踝……');
     toast('晃开章皓萎了！');
     tone(880,0.12,'triangle',0.14,1320);
-  }
-}
-function fBlockWindowOpen(){
-  return (fduel.phase==='npc'&&fduel.npcShootT>0)||
-    (fduel.phase==='shot'&&fduel.shooter==='npc'&&fduel.shotTimer<0.3&&
-     FOOTBALL.z<2.6&&Math.hypot(player.x-FOOTBALL.x,player.y-FOOTBALL.y)<2.6);
-}
-function doFootballSteal(){
-  if(fduel.phase!=='npc'||fduel.stealCd>0||player.stunT>0)return;
-  fduel.stealCd=0.9;
-  var dx=ZHANG.x-player.x,dy=ZHANG.y-player.y,dist=Math.hypot(dx,dy)||1;
-  burstX=dx/dist*3.4;burstY=dy/dist*3.4;burstT=0.32;
-  if(fduel.npcShootT>0){
-    playerStun(0.65);toast('他已经起脚了，扑空！');npcSay(ZHANG,'晚了！');
-    return;
-  }
-  if(dist<2.0&&(fduel.flipWindow>0||fduel.touchWindow)){
-    spawnParticles(ZHANG.x,ZHANG.y,0.5,16,[0xffd75e,0xffffff,0x49a055],1.8,2.2);
-    tone(720,0.12,'triangle',0.16,1180);
-    fPlayerPossession(false,'断球成功！','哎？！我球呢');
-  }else{
-    playerStun(0.7);
-    toast(dist>=2.0?'太远了，扑空！':'时机不对，扑空！');
-    npcSay(ZHANG,'想断我？还嫩点');
-    thump(0.18,110);
-  }
-}
-function doFootballBlock(){
-  if(fduel.blockCd>0||player.stunT>0)return;
-  if(fduel.phase!=='npc'&&!(fduel.phase==='shot'&&fduel.shooter==='npc'))return;
-  fduel.blockCd=0.9;
-  doJump();
-  var dist=Math.hypot(player.x-ZHANG.x,player.y-ZHANG.y);
-  if(fBlockWindowOpen()&&dist<2.5){
-    var b=FOOTBALL;
-    var kx=(ZHANG.x-player.x)/(dist||1),ky=(ZHANG.y-player.y)/(dist||1);
-    b.x=ZHANG.x;b.y=ZHANG.y+0.6;b.z=0.7;
-    b.state='flying';b.scored=false;b.curve=0;b.shotCurve=0;b.trailT=0;b.touchCd=0.5;
-    b.vx=kx*5.0-ky*2.0;b.vy=ky*5.0+kx*2.0;b.vz=1.8;
-    fduel.phase='shot';fduel.shooter='npc';fduel.shotTimer=0;
-    fduel.goalScored=false;fduel.npcShootT=-1;
-    ZHANG.jumpT=0.5;
-    spawnParticles(b.x,b.y,0.8,18,[0xffd75e,0xffffff,0x1e6fd8],2.0,2.0);
-    thump(0.34,120);syncBall(b);
-    toast('封堵成功！');npcSay(ZHANG,'这也能堵？！');
-  }else if(fduel.phase==='npc'&&fduel.npcShootT<=0&&dist<1.7){
-    playerStun(0.95);
-    toast('犯规！踢到人了');npcSay(ZHANG,'犯规！看我的');
-    fduel.npcShootT=0.5;
-    ZHANG.yaw=0;ZHANG.moving=false;
-  }else{
-    playerStun(0.55);
-    toast(dist>=2.5?'够不着，跳空了！':'时机不对，跳空了！');
   }
 }
 function zhangShoot(){
@@ -3747,7 +5298,6 @@ function updateFootballDuel(dt,t){
   if(fduel.phase==='npc'||fduel.phase==='shot')fClamp(player,0.35);
   fClamp(ZHANG,0.35);
   if(fduel.stealCd>0)fduel.stealCd-=dt;
-  if(fduel.blockCd>0)fduel.blockCd-=dt;
   if(fduel.flipWindow>0)fduel.flipWindow-=dt;
   fduel.touchWindow=Math.sin(t*4.2)>0.55;
   if(fduel.phase==='player'){
@@ -3862,19 +5412,31 @@ function animate(){
     if(keys['e'])player.yawT-=1.9*dt;
     var len=Math.hypot(ix,iz);
     var moving=len>0.08;
-    playerMoving=moving;
-    if(moving){
+    /* scripted sequences drive the player: layup/jumpshot/dunk run-up,
+       sitting down, and waiting for the check-ball pass */
+    var scripted=false;
+    if(layup.active){scripted=true;updateLayup(dt);}
+    else if(jumpshot.active){scripted=true;updateJumpShot(dt);}
+    else if(dunk.active){scripted=true;updateDunk(dt);}
+    if(sitting||sitBlend>0.02){scripted=true;updateSit(dt);}
+    if(checkBall.active)scripted=true;
+    if(scripted){
+      moving=false;
+      if(!layup.active&&!dunk.active){playerMoving=false;playerVelX=0;playerVelY=0;}
+    }
+    playerMoving=scripted?playerMoving:moving;
+    if(moving&&!scripted){
       var cl=Math.min(len,1);
       ix=ix/len*cl;iz=iz/len*cl;
-      var speed=((sprinting||keys['shift'])?9.5:5.0)*(player.stunT>0?0.25:1);
+      var speed=((sprinting||keys['shift'])?9.5:5.0)*(player.stunT>0?0.25:1)*(staminaT>0?1.22:1);
       var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
       var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
       var vx=(fx*iz+rx*ix)*speed,vyy=(fy*iz+ry*ix)*speed;
       playerVelX=vx;playerVelY=vyy;
       tryMove(player.x+vx*dt,player.y+vyy*dt);
       player.bob+=dt*speed*1.55;
-    }else{playerVelX=0;playerVelY=0;}
-    if(burstT>0){
+    }else if(!scripted){playerVelX=0;playerVelY=0;}
+    if(burstT>0&&!scripted){
       burstT-=dt;
       tryMove(player.x+burstX*dt,player.y+burstY*dt);
       var bDecay=Math.exp(-5.5*dt);burstX*=bDecay;burstY*=bDecay;
@@ -3891,10 +5453,10 @@ function animate(){
         thump(0.16,80);
       }
     }
-    var targetH=groundHeight(player.x,player.y);
+    var targetH=groundHeight(player.x,player.y,player.groundH);
     player.groundH+=(targetH-player.groundH)*Math.min(1,dt*9);
     var bobY=moving?Math.abs(Math.sin(player.bob))*0.05:0;
-    var eye=player.groundH+player.jumpH+1.6+bobY;
+    var eye=player.groundH+player.jumpH+1.6+bobY-sitBlend*0.26;
     var cfx=-Math.sin(player.yaw),cfy=Math.cos(player.yaw);
     var cp=Math.cos(player.pitch),sp2=Math.sin(player.pitch);
     if(viewMode==='first'){
@@ -3904,7 +5466,7 @@ function animate(){
       /* third person: orbit behind/above the protagonist, pulled in
          when a wall or building would block the camera */
       var dist=4.5*Math.cos(player.pitch*0.55);
-      var camH=player.groundH+player.jumpH*0.75+2.15-sp2*3.1;
+      var camH=player.groundH+player.jumpH*0.75+2.15-sp2*3.1-sitBlend*0.22;
       var frac=1;
       for(var si=1;si<=10;si++){
         var f2=si/10;
@@ -3916,7 +5478,7 @@ function animate(){
       var camY=Math.max(-183,Math.min(162,player.y-cfy*dist*frac+cry*0.62));
       camH=Math.max(groundHeight(camX,camY)+0.5,camH);
       _camWant.set(camX,camH,-camY);
-      _tgtWant.set(player.x+cfx*1.8+crx*0.25,player.groundH+player.jumpH*0.85+1.3+sp2*1.8,
+      _tgtWant.set(player.x+cfx*1.8+crx*0.25,player.groundH+player.jumpH*0.85+1.3+sp2*1.8-sitBlend*0.2,
                    -player.y-cfy*1.8-cry*0.25);
     }
     if(!_camInit||_camPos.distanceTo(_camWant)>25){
