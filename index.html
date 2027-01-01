@@ -42,6 +42,9 @@
   .dribbleBtn{position:fixed;z-index:11;right:118px;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(20,120,110,.9);color:#fff;font-size:14px;font-weight:800;letter-spacing:1px;touch-action:none;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.32);display:none}
   #moveCut{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 142px)}
   #moveStep{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 218px);background:rgba(110,60,160,.9)}
+  #bbCut{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 142px);background:rgba(217,106,40,.92);font-size:13px;line-height:1.25}
+  #bbSpin{bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 218px);background:rgba(180,40,60,.92);font-size:13px;line-height:1.25}
+  #btnDuelEnd{display:none;background:rgba(217,106,40,.85)!important}
   .dribbleBtn.cd{opacity:.42}
   .dribbleBtn:active{transform:scale(.93)}
   #talkBtn{position:fixed;z-index:11;right:26px;bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 234px);width:78px;height:78px;border-radius:50%;border:2px solid rgba(255,255,255,.8);background:rgba(30,74,140,.9);color:#fff;font-size:15px;font-weight:800;letter-spacing:1px;touch-action:none;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.35);display:none}
@@ -90,7 +93,7 @@
   <button class="btn" id="btnBasket">篮球场</button>
   <button class="btn" id="btnFoot">足球场</button>
 </div>
-<div class="hud" id="score"><span id="scoreText">篮球 0 · 足球 0</span><button id="btnResetBall">球回位</button><button id="btnClearScore">清零</button></div>
+<div class="hud" id="score"><span id="scoreText">篮球 0 · 足球 0</span><button id="btnDuelEnd">结束单挑</button><button id="btnResetBall">球回位</button><button id="btnClearScore">清零</button></div>
 <div class="hud" id="toast"></div>
 <div class="hud" id="powerWrap"><div class="plabel">蓄力 · 绿区最准</div><div id="powerTrack"><div id="powerSweet"></div><div id="powerFill"></div></div></div>
 <div class="hud" id="hint">摇杆走动 · 拖动转视角 · 左边按钮切第一/三人称</div>
@@ -102,6 +105,8 @@
 <button id="drop">放下</button>
 <button class="dribbleBtn" id="moveCut">变向</button>
 <button class="dribbleBtn" id="moveStep">踩单车</button>
+<button class="dribbleBtn" id="bbCut">变向运球</button>
+<button class="dribbleBtn" id="bbSpin">转身过人</button>
 <button id="talkBtn">对话</button>
 <div id="dialogue">
   <button id="dlgClose" aria-label="关闭对话">✕</button>
@@ -356,39 +361,199 @@ goalNetMat.map.repeat.set(10,3);goalNetMat.map.needsUpdate=true;
 var hoopNetGeo=new THREE.CylinderGeometry(0.28,0.17,0.42,12,1,true);
 var HOOPS=[];   /* {x, rimY, boardY, poleX, poleY} for ball physics */
 var GOALS=[];   /* {cx, y, dir, halfW, height} football goals */
+/* --- detailed court surface: one shared painted texture for all courts.
+   Canvas top = north end. 15m x 28m court, red-brown surround border,
+   teal playing surface with speckle, painted keys, full line set. --- */
+var courtTex=(function(){
+  var W=420,H=784,SC=W/15;
+  var c=document.createElement('canvas');c.width=W;c.height=H;
+  var g=c.getContext('2d');
+  function X(m){return (m+7.5)*SC;}
+  function Y(m){return (14-m)*SC;}          /* m north of centre -> canvas y */
+  g.fillStyle='#a8543f';g.fillRect(0,0,W,H);            /* surround */
+  for(var i=0;i<2600;i++){g.fillStyle=i%2?'rgba(0,0,0,.07)':'rgba(255,255,255,.06)';
+    g.fillRect(Math.random()*W,Math.random()*H,2.4,2.4);}
+  g.fillStyle='#2e8a76';g.fillRect(X(-7.5),Y(14),15*SC,28*SC);
+  for(i=0;i<5200;i++){g.fillStyle=i%3?'rgba(0,60,45,.10)':'rgba(255,255,255,.07)';
+    g.fillRect(Math.random()*W,Math.random()*H,2,2);}
+  /* subtle panel seams */
+  g.strokeStyle='rgba(0,0,0,.10)';g.lineWidth=1;
+  for(var seam=-6;seam<=6;seam+=3){g.beginPath();g.moveTo(X(seam),Y(14));g.lineTo(X(seam),Y(-14));g.stroke();}
+  for(seam=-12;seam<=12;seam+=4){g.beginPath();g.moveTo(X(-7.5),Y(seam));g.lineTo(X(7.5),Y(seam));g.stroke();}
+  /* painted keys */
+  [-1,1].forEach(function(dir){
+    g.fillStyle='#c65a3a';
+    var top=dir>0?Y(14):Y(-8.2);
+    g.fillRect(X(-2.45),top,4.9*SC,5.8*SC);
+    g.fillStyle='rgba(255,255,255,.10)';
+    g.beginPath();g.arc(X(0),Y(dir*8.2),1.8*SC,0,7);g.fill();
+  });
+  /* centre circle fill */
+  g.fillStyle='rgba(198,90,58,.85)';
+  g.beginPath();g.arc(X(0),Y(0),1.8*SC,0,7);g.fill();
+  /* lines */
+  g.strokeStyle='#f7f7f2';g.lineWidth=3.4;
+  g.strokeRect(X(-7.35),Y(13.85),14.7*SC,27.7*SC);
+  g.beginPath();g.moveTo(X(-7.35),Y(0));g.lineTo(X(7.35),Y(0));g.stroke();
+  g.beginPath();g.arc(X(0),Y(0),1.8*SC,0,7);g.stroke();
+  [-1,1].forEach(function(dir){
+    var rimY=dir*11.7;
+    /* key outline + free-throw circle */
+    g.strokeRect(X(-2.45),dir>0?Y(14):Y(-8.2),4.9*SC,5.8*SC);
+    g.beginPath();g.arc(X(0),Y(dir*8.2),1.8*SC,0,7);g.stroke();
+    /* hash marks on the key */
+    [-12.6,-11.2,-9.8].forEach(function(hm){
+      g.beginPath();g.moveTo(X(-2.85),Y(dir*Math.abs(hm)));g.lineTo(X(-2.45),Y(dir*Math.abs(hm)));g.stroke();
+      g.beginPath();g.moveTo(X(2.45),Y(dir*Math.abs(hm)));g.lineTo(X(2.85),Y(dir*Math.abs(hm)));g.stroke();
+    });
+    /* three-point: corner lines + arc (6.75m from rim projection) */
+    g.beginPath();
+    g.moveTo(X(-6.6),Y(dir*14));g.lineTo(X(-6.6),Y(dir*11.0));
+    g.stroke();
+    g.beginPath();
+    g.moveTo(X(6.6),Y(dir*14));g.lineTo(X(6.6),Y(dir*11.0));
+    g.stroke();
+    g.beginPath();
+    var a0=Math.atan2(Y(dir*11.0)-Y(rimY),X(-6.6)-X(0));
+    var a1=Math.atan2(Y(dir*11.0)-Y(rimY),X(6.6)-X(0));
+    if(dir>0)g.arc(X(0),Y(rimY),6.75*SC,a0,a1,true);
+    else g.arc(X(0),Y(rimY),6.75*SC,a0,a1,false);
+    g.stroke();
+    /* restricted arc under the basket */
+    g.beginPath();
+    if(dir>0)g.arc(X(0),Y(rimY),1.25*SC,0.15*Math.PI,0.85*Math.PI);
+    else g.arc(X(0),Y(rimY),1.25*SC,1.15*Math.PI,1.85*Math.PI);
+    g.stroke();
+  });
+  var t=new THREE.CanvasTexture(c);
+  t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+})();
+var courtMat=new THREE.MeshStandardMaterial({map:courtTex,roughness:0.92});
+var boardMat=new THREE.MeshStandardMaterial({color:0xcfe4f2,roughness:0.12,
+  metalness:0.1,transparent:true,opacity:0.38,side:THREE.DoubleSide});
+var padMat=M(0x1e4a8c,0.75),padRedMat=M(0xb02a2a,0.75);
 function hoop(x,y,dir){
+  /* pole + padded base + angled support arm */
   cyl(x,y,1.95,0.09,3.9,MAT.metal,{collide:true});
-  box(x,y-dir*0.55,3.75,0.12,1.2,0.12,MAT.metal,{cast:false});
-  box(x,y-dir*1.15,3.45,1.8,0.08,1.05,MAT.line,{cast:false});
-  box(x,y-dir*1.2,3.4,0.6,0.04,0.45,MAT.orange,{cast:false});
+  box(x,y,0.95,0.42,0.42,1.9,padMat,{cast:false});            /* pole padding */
+  box(x,y+dir*0.28,0.42,0.85,1.15,0.84,padRedMat);            /* base pad */
+  box(x,y-dir*0.5,3.92,0.14,1.25,0.14,MAT.metal,{cast:false});
+  var arm=box(x,y-dir*0.55,3.55,0.11,1.35,0.11,MAT.metal,{cast:false});
+  arm.rotation.x=dir*0.5;
+  /* transparent acrylic backboard with white border + orange target square */
+  var boardY=y-dir*1.15;
+  var board=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.05,0.05),boardMat);
+  board.position.set(x,3.45,-boardY);board.castShadow=true;scene.add(board);
+  var fz=boardY-dir*0.045;
+  box(x,fz,3.45+0.5,1.84,0.03,0.07,MAT.line,{cast:false});
+  box(x,fz,3.45-0.5,1.84,0.03,0.07,MAT.line,{cast:false});
+  box(x-0.885,fz,3.45,0.07,0.03,1.05,MAT.line,{cast:false});
+  box(x+0.885,fz,3.45,0.07,0.03,1.05,MAT.line,{cast:false});
+  box(x,fz-dir*0.01,3.32,0.59,0.03,0.05,MAT.orange,{cast:false});
+  box(x,fz-dir*0.01,2.92,0.59,0.03,0.05,MAT.orange,{cast:false});
+  box(x-0.27,fz-dir*0.01,3.12,0.05,0.03,0.45,MAT.orange,{cast:false});
+  box(x+0.27,fz-dir*0.01,3.12,0.05,0.03,0.45,MAT.orange,{cast:false});
+  /* orange rim + white net */
   var rimY=y-dir*1.5;
-  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.035,8,20),MAT.orange);
-  rim.rotation.x=Math.PI/2;rim.position.set(x,3.05,-rimY);scene.add(rim);
+  var rim=new THREE.Mesh(new THREE.TorusGeometry(0.28,0.035,8,22),MAT.orange);
+  rim.rotation.x=Math.PI/2;rim.position.set(x,3.05,-rimY);rim.castShadow=true;scene.add(rim);
+  box(x,(boardY+rimY)/2,3.02,0.09,Math.abs(boardY-rimY),0.06,MAT.orange,{cast:false});
   var net=new THREE.Mesh(hoopNetGeo,hoopNetMat);
   net.position.set(x,2.83,-rimY);scene.add(net);
-  HOOPS.push({x:x,rimY:rimY,boardY:y-dir*1.15,poleX:x,poleY:y});
+  HOOPS.push({x:x,rimY:rimY,boardY:boardY,poleX:x,poleY:y});
 }
+var COURTS=[];
 function basketball(cx,cy){
-  flat(cx,cy,0.1,15,28,MAT.court);
-  flat(cx,cy-13.8,0.16,15,0.28,MAT.line);flat(cx,cy+13.8,0.16,15,0.28,MAT.line);
-  flat(cx-7.35,cy,0.16,0.28,28,MAT.line);flat(cx+7.35,cy,0.16,0.28,28,MAT.line);
-  flat(cx,cy,0.16,15,0.25,MAT.line);
-  ringFlat(cx,cy,0.17,1.65,1.85,MAT.line);
-  flat(cx,cy-10.5,0.16,4.9,0.25,MAT.line);flat(cx,cy+10.5,0.16,4.9,0.25,MAT.line);
-  flat(cx-2.45,cy-12.2,0.16,0.25,3.6,MAT.line);flat(cx+2.45,cy-12.2,0.16,0.25,3.6,MAT.line);
-  flat(cx-2.45,cy+12.2,0.16,0.25,3.6,MAT.line);flat(cx+2.45,cy+12.2,0.16,0.25,3.6,MAT.line);
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(15,28),courtMat);
+  m.rotation.x=-Math.PI/2;m.position.set(cx,0.055,-cy);
+  m.receiveShadow=true;scene.add(m);
   hoop(cx,cy-13.2,-1);hoop(cx,cy+13.2,1);
+  COURTS.push({cx:cx,cy:cy});
+}
+/* courtside bench (seat, backrest, legs, a sports bag on some) */
+var benchMat=M(0x8a6a48,0.8),bagMat=M(0x24355e,0.85);
+function bench(x,y,faceDir,withBag){
+  box(x,y,0.46,0.45,3.2,0.09,benchMat);
+  box(x-faceDir*0.24,y,0.82,0.07,3.2,0.5,benchMat);
+  [-1.35,0,1.35].forEach(function(off){
+    box(x,y+off,0.22,0.4,0.09,0.44,MAT.blackMetal,{cast:false});
+  });
+  if(withBag){
+    box(x,y+0.9,0.66,0.34,0.75,0.32,bagMat,{cast:false});
+    box(x,y+0.9,0.86,0.1,0.4,0.08,MAT.blackMetal,{cast:false});
+  }
+  collide(x,y,0.6,3.3);
+}
+/* ball rack with spare basketballs */
+function ballRack(x,y){
+  [-0.85,0.85].forEach(function(off){
+    cyl(x+off,y-0.3,0.55,0.035,1.1,MAT.metal,{cast:false});
+    cyl(x+off,y+0.3,0.55,0.035,1.1,MAT.metal,{cast:false});
+  });
+  [0.32,0.82].forEach(function(z){
+    box(x,y-0.3,z,1.85,0.06,0.06,MAT.metal,{cast:false});
+    box(x,y+0.3,z,1.85,0.06,0.06,MAT.metal,{cast:false});
+  });
+  var spareMat=M(0xc96a32,0.65);
+  [-0.55,0,0.55].forEach(function(off,i){
+    sphere(x+off,y,0.5,0.19,spareMat);
+    if(i<2)sphere(x+off+0.27,y,1.0,0.19,spareMat);
+  });
+  collide(x,y,1.9,0.8);
+}
+/* chain-link fence segment with posts + top rail; gaps are left by
+   splitting segments, colliders keep players in and ground balls from
+   rolling away (shots fly over: generic collision skips high balls) */
+var fenceMatBase=new THREE.MeshStandardMaterial({map:netTex,transparent:true,
+  alphaTest:0.06,side:THREE.DoubleSide,roughness:0.6,metalness:0.4,
+  color:0xd8dee6,depthWrite:false});
+function fenceSeg(x1,y1,x2,y2){
+  var len=Math.hypot(x2-x1,y2-y1),cx=(x1+x2)/2,cy=(y1+y2)/2;
+  var mat=fenceMatBase.clone();
+  mat.map=netTex.clone();mat.map.repeat.set(len*1.4,4.4);mat.map.needsUpdate=true;
+  var m=new THREE.Mesh(new THREE.PlaneGeometry(len,3.2),mat);
+  m.position.set(cx,1.6,-cy);
+  m.rotation.y=-Math.atan2(y2-y1,x2-x1);
+  scene.add(m);
+  var posts=Math.max(2,Math.round(len/5.5)+1);
+  for(var i=0;i<posts;i++){
+    var f=i/(posts-1);
+    cyl(x1+(x2-x1)*f,y1+(y2-y1)*f,1.7,0.05,3.4,MAT.metal,{cast:false});
+  }
+  var rail=box(cx,cy,3.24,len,0.06,0.06,MAT.metal,{cast:false});
+  rail.rotation.y=-Math.atan2(y2-y1,x2-x1);
+  collide(cx,cy,Math.abs(x2-x1)+0.16,Math.abs(y2-y1)+0.16);
 }
 /* middle: courts inside red running-track ring */
-flat(14,-42,0.05,62,94,MAT.track);
-flat(14,-42,0.09,52,84,MAT.courtEdge);
+flat(14,-42,-0.02,62,94,MAT.track);
+MAT.courtEdge.map=noiseTex('#a85f4c',['#96503d','#ba6d55','#8a4836'],2200);MAT.courtEdge.map.repeat.set(16,26);
+flat(14,-42,0.0,52,84,MAT.courtEdge);
 [-68,-42,-16].forEach(function(yy){basketball(4,yy);basketball(26,yy);});
 /* track lane lines */
-[[-16.5],[44.5]].forEach(function(a){flat(a[0],-42,0.1,0.22,90,MAT.line);});
-flat(14,-87.5,0.1,60,0.22,MAT.line);flat(14,3.5,0.1,60,0.22,MAT.line);
+[[-16.5],[44.5]].forEach(function(a){flat(a[0],-42,0.03,0.22,90,MAT.line);});
+flat(14,-87.5,0.03,60,0.22,MAT.line);flat(14,3.5,0.03,60,0.22,MAT.line);
 /* north courts */
-flat(-20,68,0.05,34,84,MAT.courtEdge);
+flat(-20,68,0.0,34,84,MAT.courtEdge);
 [42,68,94].forEach(function(yy){basketball(-20,yy);});
+/* benches around every court */
+[-68,-42,-16].forEach(function(yy,i){
+  bench(-6.2,yy,1,i===1);bench(14.1,yy,-1,false);
+  bench(15.9,yy,1,i===0);bench(35.8,yy,-1,i===1);
+});
+[42,68,94].forEach(function(yy,i){
+  bench(-29.8,yy,1,i===1);bench(-10.2,yy,-1,false);
+});
+ballRack(35.6,-35.5);ballRack(-10.4,60);
+/*围网： middle court block + north court cluster, with entry gaps */
+fenceSeg(-12,-84,12,-84);fenceSeg(16,-84,40,-84);
+fenceSeg(-12,0,12,0);fenceSeg(16,0,40,0);
+fenceSeg(-12,-84,-12,-44);fenceSeg(-12,-40,-12,0);
+fenceSeg(40,-84,40,-44);fenceSeg(40,-40,40,0);
+fenceSeg(-37,26,-22,26);fenceSeg(-18,26,-3,26);
+fenceSeg(-37,110,-22,110);fenceSeg(-18,110,-3,110);
+fenceSeg(-37,26,-37,64);fenceSeg(-37,72,-37,110);
+fenceSeg(-3,26,-3,64);fenceSeg(-3,72,-3,110);
+
 /* north oval track + field */
 (function(){
   var t=new THREE.Mesh(new THREE.CircleGeometry(1,56),MAT.track);
@@ -830,6 +995,96 @@ makeGuard({id:'wang',name:'保安老王',x:53.1,y:-158.2,skin:0xd9a37e,
 makeGuard({id:'li',name:'保安小李',x:60.9,y:-158.2,skin:0xe8b48f,
   bulk:0.94,height:1.05,moustache:false,
   patrol:{x1:59.4,x2:60.9,y:-158.2}});
+/* ---------- 单挑王阿杰： student NPC on the court below the grandstand ---------- */
+var AJIE=(function(){
+  var cfg={x:31,y:-38};
+  var group=new THREE.Group();
+  group.position.set(cfg.x,0,-cfg.y);
+  scene.add(group);
+  var skin=M(0xe0aa7e,0.65),jersey=M(0xd8232a,0.75),jerseyTrim=M(0xffffff,0.7),
+      shorts=M(0x1e2a4a,0.85),hair=M(0x1a1a1c,0.9),black=M(0x17181a,0.55),
+      shoe=M(0xf2f2f2,0.5),shoeRed=M(0xb02a2a,0.55);
+  function part(parent,geo,mat,x,y,z,sx,sy,sz){
+    var m=new THREE.Mesh(geo,mat);
+    m.position.set(x,y,z);m.scale.set(sx,sy,sz);
+    m.castShadow=true;parent.add(m);return m;
+  }
+  var body=new THREE.Group();group.add(body);
+  body.scale.set(1.02,1.04,1.02);
+  function leg(sx){
+    var hip=new THREE.Group();hip.position.set(sx*0.13,0.92,0);body.add(hip);
+    part(hip,unitBox,shorts,0,-0.16,0,0.21,0.34,0.24);       /* shorts leg */
+    part(hip,unitBox,skin,0,-0.58,0,0.15,0.52,0.17);          /* shin */
+    part(hip,unitBox,jerseyTrim,0,-0.82,0,0.16,0.09,0.18);    /* sock */
+    part(hip,unitBox,shoe,0,-0.90,0.06,0.19,0.11,0.34);       /* sneaker */
+    part(hip,unitBox,shoeRed,0,-0.945,0.06,0.20,0.03,0.35);
+    return hip;
+  }
+  var legL=leg(-1),legR=leg(1);
+  var torso=new THREE.Group();torso.position.y=0.92;body.add(torso);
+  part(torso,unitBox,shorts,0,0.05,0,0.46,0.2,0.27);
+  part(torso,unitBox,jersey,0,0.42,0,0.48,0.58,0.27);         /* tank jersey */
+  part(torso,unitBox,jerseyTrim,0,0.70,0,0.5,0.05,0.29);      /* collar trim */
+  part(torso,unitBox,jerseyTrim,0,0.16,0,0.5,0.05,0.29);      /* hem trim */
+  /* jersey number */
+  var nc=document.createElement('canvas');nc.width=nc.height=128;
+  var ng=nc.getContext('2d');ng.clearRect(0,0,128,128);
+  ng.fillStyle='#ffffff';ng.font='bold 84px sans-serif';
+  ng.textAlign='center';ng.textBaseline='middle';ng.fillText('7',64,68);
+  var nt=new THREE.CanvasTexture(nc);nt.colorSpace=THREE.SRGBColorSpace;
+  var num=new THREE.Mesh(new THREE.PlaneGeometry(0.3,0.3),
+    new THREE.MeshStandardMaterial({map:nt,transparent:true,roughness:0.7}));
+  num.position.set(0,0.44,0.14);torso.add(num);
+  function arm(sx){
+    var sh=new THREE.Group();sh.position.set(sx*0.30,1.58,0);body.add(sh);
+    part(sh,new THREE.SphereGeometry(0.095,12,10),skin,0,-0.02,0,1,1.1,1);
+    part(sh,unitBox,skin,0,-0.30,0,0.14,0.56,0.16);
+    part(sh,unitBox,jerseyTrim,0,-0.52,0,0.155,0.1,0.175);    /* wristband */
+    part(sh,new THREE.SphereGeometry(0.075,10,8),skin,0,-0.65,0,1,1.15,1);
+    sh.rotation.z=sx*0.10;
+    return sh;
+  }
+  var armL=arm(-1),armR=arm(1);
+  var head=new THREE.Group();head.position.y=1.70;body.add(head);
+  part(head,new THREE.SphereGeometry(0.17,18,14),skin,0,0.14,0,0.92,1.1,0.98);
+  var hairTop=part(head,new THREE.SphereGeometry(0.178,18,12),hair,0,0.20,-0.015,0.95,0.82,1.0);
+  part(head,new THREE.CylinderGeometry(0.185,0.185,0.075,18),jersey,0,0.245,0,1,1,1); /* headband */
+  [-1,1].forEach(function(sx){
+    part(head,unitBox,black,sx*0.06,0.16,0.155,0.03,0.04,0.012);
+  });
+  part(head,unitBox,M(0x8a4a3a,0.8),0,0.015,0.16,0.09,0.025,0.015);  /* grin */
+  var tag=nameSprite('单挑王阿杰');
+  tag.position.y=2.38;group.add(tag);
+  /* speech bubble */
+  var sayCanvas=document.createElement('canvas');sayCanvas.width=512;sayCanvas.height=112;
+  var sayTex=new THREE.CanvasTexture(sayCanvas);sayTex.colorSpace=THREE.SRGBColorSpace;
+  var saySprite=new THREE.Sprite(new THREE.SpriteMaterial({map:sayTex,transparent:true,depthWrite:false}));
+  saySprite.scale.set(2.7,0.59,1);saySprite.position.y=2.92;saySprite.visible=false;
+  group.add(saySprite);
+  var collider={x1:cfg.x-0.38,x2:cfg.x+0.38,y1:cfg.y-0.38,y2:cfg.y+0.38};
+  colliders.push(collider);
+  return {id:'ajie',name:'单挑王阿杰',x:cfg.x,y:cfg.y,homeX:cfg.x,homeY:cfg.y,
+    group:group,body:body,head:head,torso:torso,armL:armL,armR:armR,
+    legL:legL,legR:legR,yaw:Math.PI/2,phase:1.7,talked:0,collider:collider,
+    stun:0,jumpT:0,walkPhase:0,moving:false,sayT:0,
+    sayCanvas:sayCanvas,sayTex:sayTex,saySprite:saySprite};
+})();
+function ajieSay(text,secs){
+  var g=AJIE.sayCanvas.getContext('2d');
+  g.clearRect(0,0,512,112);
+  g.fillStyle='rgba(255,255,255,.94)';
+  g.beginPath();
+  if(g.roundRect)g.roundRect(46,8,420,76,22);else g.rect(46,8,420,76);
+  g.fill();
+  g.beginPath();g.moveTo(236,82);g.lineTo(276,82);g.lineTo(256,106);g.closePath();g.fill();
+  g.fillStyle='#1c2430';g.font='bold 37px "PingFang SC","Microsoft YaHei",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';
+  g.fillText(text,256,47);
+  AJIE.sayTex.needsUpdate=true;
+  AJIE.saySprite.visible=true;
+  AJIE.sayT=secs||2.6;
+}
+
 
 /* ---------- protagonist: 奶娃 (one-piece pear body, huge cream belly) ---------- */
 var heroKick=0;
@@ -914,7 +1169,7 @@ function updateHero(dt,t){
   h.group.rotation.y=player.yaw+Math.PI;
   var speedNow=playerMoving?((sprinting||keys['shift'])?9.5:5.0):0;
   var phase=player.bob;
-  var holding=BASKETBALL.state==='held';
+  var holding=typeof BASKETBALLS!=='undefined'&&!!heldBall();
   /* idle belly-laugh every few seconds: hands clutch the belly,
      head tips back, mouth opens wider, whole pear rocks */
   var laugh=0;
@@ -949,9 +1204,10 @@ function updateHero(dt,t){
     h.armL.rotation.x=-1.55;h.armR.rotation.x=-1.55;
     h.armL.rotation.z=-0.18;h.armR.rotation.z=0.18;
   }else if(holding&&playerMoving){
-    /* dribbling hand pumps with the ball */
-    h.armR.rotation.x=-0.75+Math.sin(t*7)*0.5;
-    h.armL.rotation.x=Math.sin(phase)*0.55;
+    /* dribbling hand (whichever side the ball is on) pumps with it */
+    var pump=-0.75+Math.sin(t*7)*0.5,swingA=Math.sin(phase)*0.55;
+    if(BASKETBALL.sideCur>=0){h.armR.rotation.x=pump;h.armL.rotation.x=swingA;}
+    else{h.armL.rotation.x=pump;h.armR.rotation.x=swingA;}
     h.armL.rotation.z=-0.42;h.armR.rotation.z=0.42;
   }else if(holding){
     h.armL.rotation.x=-0.95;h.armR.rotation.x=-0.95;
@@ -982,6 +1238,22 @@ function updateHero(dt,t){
       h.legL.rotation.x=0.45*mEnv;
       h.armL.rotation.z=-0.42-0.5*mEnv;
       h.armR.rotation.z=0.42+0.5*mEnv;
+    }else if(heroMove.kind==='bbcut'){
+      /* crossover: lean into the cut, arms sweep the ball across */
+      h.body.rotation.z+=heroMove.dir*0.30*mEnv;
+      h.body.position.y+=0.04*mEnv;
+      h.armR.rotation.x=-0.9+heroMove.dir*0.55*mEnv;
+      h.armL.rotation.x=-0.9-heroMove.dir*0.55*mEnv;
+      h.armL.rotation.z=-0.42-0.55*mEnv;
+      h.armR.rotation.z=0.42+0.55*mEnv;
+      h.legL.rotation.x=0.5*mEnv;h.legR.rotation.x=-0.5*mEnv;
+    }else if(heroMove.kind==='bbspin'){
+      /* spin move: whole pear rotates, ball clutched to the belly */
+      h.body.rotation.y=heroMove.dir*mp*Math.PI*2;
+      h.body.position.y+=0.03*mEnv;
+      h.armL.rotation.x=-1.05;h.armR.rotation.x=-1.05;
+      h.armL.rotation.z=-0.15;h.armR.rotation.z=0.15;
+      h.legL.rotation.x=0.65*mEnv;h.legR.rotation.x=-0.65*mEnv;
     }else{
       var circ=mp*Math.PI*4;
       h.legR.rotation.x=Math.sin(circ)*0.9;
@@ -994,7 +1266,7 @@ function updateHero(dt,t){
       h.head.rotation.x+=0.28*mEnv;
     }
   }else{
-    h.legL.rotation.z=0;h.legR.rotation.z=0;
+    h.legL.rotation.z=0;h.legR.rotation.z=0;h.body.rotation.y=0;
   }
 }
 
@@ -1059,6 +1331,18 @@ var DIALOGUES={
     bye:{text:{day:'拜拜，玩得开心！有事喊我，我叫小李，就在小门这儿。',
                dusk:'拜拜，路上小心，早点回家！'},
       opts:[['小李哥再见','close']]}
+  },
+  ajie:{
+    start:{text:'哟，新面孔。我阿杰，这看台下球场的单挑王——全校没人能在我头上拿5分。敢不敢来一局？先到5分赢，三分算2分。',
+      opts:[['来！开始单挑','duel'],['规则咋玩？','rules'],['你很强吗？','who'],['先逛逛','bye']]},
+    again:{text:'又来了？上次还没服气？来，先到5分，三分算2分，输了别哭。',
+      opts:[['开始单挑','duel'],['规则咋玩？','rules'],['先逛逛','bye']]},
+    rules:{text:'简单：你进攻我贴身防，你用「变向运球」「转身过人」把我晃开再投，晃得越开越准；然后换我进攻，你贴住我干扰。先到5分赢。',
+      opts:[['懂了，开始单挑','duel'],['先逛逛','bye']]},
+    who:{text:'强不强，打了就知道。我这变向，体育老师都防不住。你那大肚皮……运球别把球弹飞了啊，哈哈。',
+      opts:[['少废话，开始单挑','duel'],['先逛逛','bye']]},
+    bye:{text:'行，我在这儿热身。想通了随时来，看台下这块场子，我说了算。',
+      opts:[['回见','close']]}
   }
 };
 function showDlgNode(npc,key){
@@ -1085,6 +1369,7 @@ function showDlgNode(npc,key){
     b.addEventListener('click',function(){
       ensureAudio();tone(660,0.07,'triangle',0.1,880);
       if(o[1]==='close')closeDialogue();
+      else if(o[1]==='duel'){closeDialogue();startDuel();}
       else showDlgNode(npc,o[1]);
     });
     dlgOpts.appendChild(b);
@@ -1103,7 +1388,10 @@ function closeDialogue(){
   dlgEl.style.display='none';
   clearInterval(dlgTimer);
 }
-document.getElementById('dlgClose').addEventListener('click',closeDialogue);
+document.getElementById('dlgClose').addEventListener('click',function(){
+  closeDialogue();
+  if(typeof duel!=='undefined'&&duel.active&&duel.phase==='over')endDuel(false);
+});
 talkBtn.addEventListener('click',function(){if(nearNpc)openDialogue(nearNpc);});
 window.addEventListener('keydown',function(e){
   if(e.key.toLowerCase()!=='t'||e.repeat)return;
@@ -1165,11 +1453,19 @@ function updateNPCs(dt,t){
     n.head.rotation.y+=(headTarget-n.head.rotation.y)*Math.min(1,dt*5);
     n.head.rotation.x=talking?Math.sin(t*2.6+n.phase)*0.045:0;
   }
+  if(!(typeof duel!=='undefined'&&duel.active)){
+    var adx=player.x-AJIE.x,ady=player.y-AJIE.y,adist=Math.hypot(adx,ady);
+    if(adist<nearDist){nearDist=adist;nearNpc=AJIE;}
+  }
   if(nearDist>4.4)nearNpc=null;
-  if(dlgNpc&&Math.hypot(player.x-dlgNpc.x,player.y-dlgNpc.y)>7.5)closeDialogue();
+  if(dlgNpc&&Math.hypot(player.x-dlgNpc.x,player.y-dlgNpc.y)>7.5){
+    closeDialogue();
+    if(typeof duel!=='undefined'&&duel.active&&duel.phase==='over')endDuel(false);
+  }
   talkBtn.style.display=(!dlgNpc&&nearNpc)?'block':'none';
   if(nearNpc)talkBtn.textContent='对话';
-  if(nearNpc&&!dlgNpc)maybeHint('guard','走近保安了，点「对话」跟他聊聊');
+  if(nearNpc&&!dlgNpc)maybeHint(nearNpc.id==='ajie'?'ajie':'guard',
+    nearNpc.id==='ajie'?'单挑王阿杰在看台下球场，点「对话」挑战他':'走近保安了，点「对话」跟他聊聊');
 }
 
 /* ---------- perimeter walls ---------- */
@@ -1344,12 +1640,35 @@ function makeBall(kind,x,y){
   var obj={id:kind+'-1',kind:kind,mesh:mesh,radius:r,
            home:{x:x,y:y},state:'idle',   /* idle / held / flying */
            x:x,y:y,z:r,vx:0,vy:0,vz:0,curve:0,touchCd:0,
+           side:1,sideCur:1,awayTimer:0,
            scored:false,goalArmed:true,resetTimer:0};
   INTERACTABLES.push(obj);
   return obj;
 }
-var BASKETBALL=makeBall('basketball',6,-40);
+/* one basketball on every court (6 middle + 3 north); BASKETBALL points
+   at the held / nearest one so the action logic stays single-ball */
+var BASKETBALLS=COURTS.map(function(ct){
+  var hx=ct.cx+2,hy=ct.cy+2;
+  if(ct.cx===26&&ct.cy===-42){hx=24;hy=-40;}   /* duel court below the stand */
+  return makeBall('basketball',hx,hy);
+});
+var MAIN_BALL=BASKETBALLS[3];
+var BASKETBALL=BASKETBALLS[2];
 var FOOTBALL=makeBall('football',28,68);
+function heldBall(){
+  for(var i=0;i<BASKETBALLS.length;i++)
+    if(BASKETBALLS[i].state==='held')return BASKETBALLS[i];
+  return null;
+}
+function nearestBall(maxDist){
+  var best=null,bd=1e9;
+  for(var i=0;i<BASKETBALLS.length;i++){var b=BASKETBALLS[i];
+    if(b.state==='held'||b.state==='npc')continue;
+    var d=Math.hypot(player.x-b.x,player.y-b.y);
+    if(d<bd){bd=d;best=b;}
+  }
+  return bd<=(maxDist||1e9)?best:null;
+}
 
 /* ---------- player (first person) ---------- */
 /* spawn on the crossing south of the small gate, angled slightly east so
@@ -1479,7 +1798,12 @@ function drawMap(){
   mapC.fillStyle='#ffd75e';
   mapC.fillRect(mx(MG_X)-3,my(GY)-2,6,4);mapC.fillRect(mx(SG_X)-3,my(GY)-2,6,4);
   mapC.fillStyle='#ff8a3c';
-  mapC.beginPath();mapC.arc(mx(BASKETBALL.x),my(BASKETBALL.y),4,0,7);mapC.fill();
+  BASKETBALLS.forEach(function(b){
+    mapC.beginPath();mapC.arc(mx(b.x),my(b.y),3.4,0,7);mapC.fill();
+  });
+  mapC.fillStyle='#d8232a';
+  mapC.beginPath();mapC.arc(mx(AJIE.x),my(AJIE.y),4.5,0,7);mapC.fill();
+  mapC.strokeStyle='#fff';mapC.lineWidth=1.5;mapC.stroke();
   mapC.fillStyle='#ffffff';
   mapC.beginPath();mapC.arc(mx(FOOTBALL.x),my(FOOTBALL.y),4,0,7);mapC.fill();
   mapC.strokeStyle='rgba(0,0,0,.5)';mapC.lineWidth=1.5;mapC.stroke();
@@ -1575,7 +1899,9 @@ var GRAV=11;
 var score={basket:0,foot:0};
 var scoreEl=document.getElementById('score'),scoreText=document.getElementById('scoreText');
 function updateScore(pop){
-  scoreText.textContent='篮球 '+score.basket+' · 足球 '+score.foot;
+  if(typeof duel!=='undefined'&&duel.active)
+    scoreText.textContent='单挑 你 '+duel.p+' : '+duel.n+' 阿杰 · 先到5分';
+  else scoreText.textContent='篮球 '+score.basket+' · 足球 '+score.foot;
   if(pop){scoreEl.classList.remove('pop');void scoreEl.offsetWidth;scoreEl.classList.add('pop');}
 }
 var toastEl=document.getElementById('toast'),toastTimer=null;
@@ -1659,19 +1985,28 @@ function updateParticles(dt){
 function resetBall(b){
   b.x=b.home.x;b.y=b.home.y;b.z=groundHeight(b.x,b.y)+b.radius;
   b.vx=b.vy=b.vz=0;b.state='idle';b.scored=false;b.goalArmed=true;b.resetTimer=0;
+  b.awayTimer=0;b.side=1;b.sideCur=1;
   syncBall(b);
 }
+function resetAllBasketballs(){BASKETBALLS.forEach(resetBall);}
 document.getElementById('btnResetBall').addEventListener('click',function(){
-  ensureAudio();resetBall(BASKETBALL);resetBall(FOOTBALL);
-  showHint('篮球回中区球场，足球回中场');
+  ensureAudio();
+  if(typeof duel!=='undefined'&&duel.active)endDuel(false);
+  resetAllBasketballs();resetBall(FOOTBALL);
+  showHint('每个球场的篮球都回位了，足球回中场');
+});
+document.getElementById('btnDuelEnd').addEventListener('click',function(){
+  ensureAudio();endDuel(true);
 });
 document.getElementById('btnClearScore').addEventListener('click',function(){
   score.basket=0;score.foot=0;updateScore(false);
 });
 document.getElementById('btnBasket').addEventListener('click',function(){
-  ensureAudio();resetBall(BASKETBALL);
+  ensureAudio();
+  if(typeof duel!=='undefined'&&duel.active)endDuel(false);
+  resetAllBasketballs();
   player.x=5.2;player.y=-41.9;player.yaw=player.yawT=-0.1;player.pitch=player.pitchT=0.03;
-  showHint('到篮球场了，点「拿球」，面对篮筐按住「投篮」蓄力');
+  showHint('到篮球场了，每块场都有球 · 看台下那块能找阿杰单挑');
 });
 document.getElementById('btnFoot').addEventListener('click',function(){
   ensureAudio();resetBall(FOOTBALL);
@@ -1692,16 +2027,20 @@ function maybeHint(key,text){
 function ballSpeed(b){return Math.hypot(b.vx,b.vy,b.vz);}
 function desiredAction(){
   if(charging)return chargeKind;
-  if(BASKETBALL.state==='held')return 'shoot';
-  var dB=Math.hypot(player.x-BASKETBALL.x,player.y-BASKETBALL.y);
-  if(dB<2.3&&BASKETBALL.z<2.4&&ballSpeed(BASKETBALL)<7)return 'pickup';
+  if(typeof duel!=='undefined'&&duel.active&&duel.phase!=='player')return null;
+  var held=heldBall();
+  if(held){BASKETBALL=held;return 'shoot';}
+  var nb=nearestBall(2.3);
+  if(nb){BASKETBALL=nb;
+    if(nb.z<2.4&&ballSpeed(nb)<7)return 'pickup';
+  }
   var dF=Math.hypot(player.x-FOOTBALL.x,player.y-FOOTBALL.y);
   if(dF<2.7&&FOOTBALL.z<1.6&&ballSpeed(FOOTBALL)<7)return 'kick';
   return null;
 }
 function refreshAction(){
   var a=desiredAction();
-  dropBtn.style.display=BASKETBALL.state==='held'?'block':'none';
+  dropBtn.style.display=heldBall()?'block':'none';
   if(a===currentAction)return;
   currentAction=a;
   if(!a){actionBtn.style.display='none';return;}
@@ -1710,22 +2049,24 @@ function refreshAction(){
   if(a==='pickup')maybeHint('pickup','靠近篮球了，点「拿球」');
   else if(a==='kick')maybeHint('kick','按住「射门」蓄力松开 · 近距离贴地，远射蓄力足起高球');
 }
-function doPickup(){
-  var b=BASKETBALL;
+function doPickup(ball){
+  var b=ball||nearestBall(2.6);
+  if(!b)return;
+  BASKETBALL=b;
   b.state='held';b.vx=b.vy=b.vz=0;b.scored=false;b.resetTimer=0;
   tone(520,0.09,'triangle',0.15,760);
   maybeHint('shoot','面对篮筐，按住「投篮」蓄力，松开投出 · 绿区最准');
 }
 function doDrop(){
-  var b=BASKETBALL;
-  if(b.state!=='held')return;
+  var b=heldBall();
+  if(!b)return;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   b.x=player.x+fx*1.0;b.y=player.y+fy*1.0;
   b.z=groundHeight(b.x,b.y)+b.radius;
   b.vx=b.vy=b.vz=0;b.state='idle';dropCooldown=1.4;syncBall(b);
 }
 function doShoot(power){
-  var b=BASKETBALL;
+  var b=heldBall()||BASKETBALL;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   b.x=player.x+fx*0.7;b.y=player.y+fy*0.7;b.z=player.groundH+1.95;
   /* aim assist: nearest hoop roughly in front, blend view toward it */
@@ -1751,6 +2092,39 @@ function doShoot(power){
     dirX=fx;dirY=fy;
     angle=Math.max(16,Math.min(62,32+player.pitch*32))*Math.PI/180;
     speed=6.5+8.5*power;
+  }
+  /* duel: separation from Ajie decides how clean the look is */
+  if(typeof duel!=='undefined'&&duel.active&&duel.phase==='player'){
+    var sep=Math.hypot(player.x-AJIE.x,player.y-AJIE.y);
+    var openness=sep+(AJIE.stun>0?1.6:0);
+    duel.shotDist=best?Math.hypot(best.x-player.x,best.rimY-player.y):9;
+    duel.shooter='player';duel.phase='shot';duel.shotTimer=0;duel.shotScored=false;
+    AJIE.jumpT=0.55;
+    if(sep<1.35&&AJIE.stun<=0&&Math.random()<0.42){
+      b.state='flying';b.scored=false;
+      var kx=(player.x-AJIE.x)/(sep||1),ky=(player.y-AJIE.y)/(sep||1);
+      b.vx=kx*3.2-dirY*1.5;b.vy=ky*3.2+dirX*1.5;b.vz=1.2;
+      toast('被阿杰盖了！');ajieSay('火锅！还敢贴脸投？');
+      thump(0.3,120);syncBall(b);return;
+    }
+    if(best){
+      /* re-derive speed with openness-scaled power error:
+         wide open = forgiving, contested = touchy */
+      var scale=openness>3.1?0.45:(openness>2.2?0.72:(openness<1.6?1.5:1));
+      var effPower=0.5+(power-0.5)*scale;
+      var hx2=best.x-b.x,hy2=best.rimY-b.y,Dd2=Math.hypot(hx2,hy2);
+      var dyH2=3.05-b.z;
+      var denom2=2*Math.pow(Math.cos(angle),2)*(Dd2*Math.tan(angle)-dyH2);
+      var vIdeal2=Math.sqrt(GRAV*Dd2*Dd2/Math.max(denom2,0.5));
+      speed=vIdeal2*(0.78+0.44*effPower);
+      if(openness<1.6){
+        var dev=(Math.random()-0.5)*0.09;
+        var cd=Math.cos(dev),sd=Math.sin(dev);
+        var ndx2=dirX*cd-dirY*sd,ndy2=dirX*sd+dirY*cd;
+        dirX=ndx2;dirY=ndy2;
+        ajieSay('贴这么紧，你投个试试');
+      }else if(openness>3.1)ajieSay('哎哎哎，空了空了！');
+    }
   }
   b.state='flying';b.scored=false;
   b.vx=dirX*speed*Math.cos(angle);b.vy=dirY*speed*Math.cos(angle);
@@ -1844,7 +2218,7 @@ var burstX=0,burstY=0,burstT=0,stepBurstT=0,stepDir=1;
 var moveCutBtn=document.getElementById('moveCut'),
     moveStepBtn=document.getElementById('moveStep');
 function canDribble(){
-  if(charging||BASKETBALL.state==='held')return false;
+  if(charging||heldBall())return false;
   var d=Math.hypot(player.x-FOOTBALL.x,player.y-FOOTBALL.y);
   return d<2.2&&FOOTBALL.z<0.9&&ballSpeed(FOOTBALL)<9;
 }
@@ -1895,10 +2269,67 @@ function fireStepBurst(){
 }
 moveCutBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doCut();});
 moveStepBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doStep();});
+/* --- basketball moves: 变向运球 (crossover) + 转身过人 (spin) --- */
+var bbCd={cut:0,spin:0};
+var bbCutBtn=document.getElementById('bbCut'),
+    bbSpinBtn=document.getElementById('bbSpin');
+function refreshBbMoves(){
+  var show=!!heldBall()&&!charging;
+  bbCutBtn.style.display=show?'block':'none';
+  bbSpinBtn.style.display=show?'block':'none';
+  bbCutBtn.classList.toggle('cd',bbCd.cut>0);
+  bbSpinBtn.classList.toggle('cd',bbCd.spin>0);
+  if(show)maybeHint('bbmove','持球时点「变向运球」换手横移、「转身过人」转身护球突破');
+}
+function duelShakeMove(){
+  if(typeof duel!=='undefined'&&duel.active&&duel.phase==='player'&&
+     Math.hypot(player.x-AJIE.x,player.y-AJIE.y)<3.1&&AJIE.stun<=0){
+    AJIE.stun=0.95;
+    ajieSay('哎？！脚踝……');
+    toast('晃开阿杰了！');
+    tone(880,0.12,'triangle',0.14,1320);
+  }
+}
+function doBbCut(){
+  var b=heldBall();
+  if(!b||bbCd.cut>0||heroMove.kind||charging)return;
+  bbCd.cut=1.1;
+  var dir=moveDir();
+  b.side=dir;                       /* ball crosses to the other hand */
+  var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
+  var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
+  burstX=rx*dir*4.6+fx*1.6;burstY=ry*dir*4.6+fy*1.6;burstT=0.4;
+  heroMove={kind:'bbcut',t:0,dur:0.45,dir:dir};
+  spawnParticles(player.x,player.y,0.08,7,[0xd8c8b0,0xb59a6a],0.9,1.2);
+  thump(0.2,95);
+  duelShakeMove();
+}
+function doBbSpin(){
+  var b=heldBall();
+  if(!b||bbCd.spin>0||heroMove.kind||charging)return;
+  bbCd.spin=2.0;
+  var dir=moveDir();
+  b.side=dir;
+  var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
+  var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
+  burstX=fx*3.4+rx*dir*2.2;burstY=fy*3.4+ry*dir*2.2;burstT=0.55;
+  heroMove={kind:'bbspin',t:0,dur:0.65,dir:dir};
+  spawnParticles(player.x,player.y,0.08,9,[0xd8c8b0,0xb59a6a],1.0,1.3);
+  tone(420,0.18,'triangle',0.1,760);
+  duelShakeMove();
+}
+bbCutBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doBbCut();});
+bbSpinBtn.addEventListener('pointerdown',function(e){e.preventDefault();ensureAudio();doBbSpin();});
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
-  if(k==='z'&&!e.repeat)doCut();
-  if(k==='x'&&!e.repeat)doStep();
+  if(e.repeat)return;
+  if(heldBall()){
+    if(k==='z')doBbCut();
+    if(k==='x')doBbSpin();
+  }else{
+    if(k==='z')doCut();
+    if(k==='x')doStep();
+  }
 });
 actionBtn.addEventListener('pointerdown',function(e){
   e.preventDefault();
@@ -1915,7 +2346,7 @@ dropBtn.addEventListener('pointerdown',function(e){
 window.addEventListener('keydown',function(e){
   var k=e.key.toLowerCase();
   if((e.key===' '||k==='f')&&!e.repeat)startAction();
-  if(k==='r'){resetBall(BASKETBALL);resetBall(FOOTBALL);}
+  if(k==='r'){resetAllBasketballs();resetBall(FOOTBALL);}
 });
 window.addEventListener('keyup',function(e){
   if(e.key===' '||e.key.toLowerCase()==='f')releaseAction();
@@ -2020,17 +2451,42 @@ function collideGoals(b){
 }
 var _axis=new THREE.Vector3(),_quat=new THREE.Quaternion();
 function updateBall(b,dt,t){
+  if(b.state==='npc'){
+    /* Ajie dribbles it at his side */
+    var nfx=-Math.sin(AJIE.yaw),nfy=Math.cos(AJIE.yaw);
+    var nrx=Math.cos(AJIE.yaw),nry=Math.sin(AJIE.yaw);
+    var nside=AJIE.dribbleSide||1;
+    b.x=AJIE.x+nfx*0.55+nrx*0.45*nside;
+    b.y=AJIE.y+nfy*0.55+nry*0.45*nside;
+    b.z=b.radius+Math.abs(Math.sin(t*6.5))*0.62;
+    syncBall(b);return;
+  }
   if(b.state==='held'){
     var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
     var rx=Math.cos(player.yaw),ry=Math.sin(player.yaw);
+    b.sideCur+=(b.side-b.sideCur)*Math.min(1,dt*11);
     var dist,side,z;
-    if(charging){dist=0.85;side=0.18;z=player.groundH+1.78;}
+    var spinning=typeof heroMove!=='undefined'&&heroMove.kind==='bbspin';
+    if(charging){dist=0.85;side=0.18*b.sideCur;z=player.groundH+1.78;}
+    else if(spinning){dist=0.58;side=0.30*b.sideCur;z=player.groundH+0.92;}
     else if(playerMoving){ /* dribble while walking */
-      dist=0.85;side=0.42;
+      dist=0.85;side=0.42*b.sideCur;
       z=player.groundH+b.radius+Math.abs(Math.sin(t*7))*0.66;
-    }else{dist=0.95;side=0.38;z=player.groundH+0.95;}
+    }else{dist=0.95;side=0.38*b.sideCur;z=player.groundH+0.95;}
     b.x=player.x+fx*dist+rx*side;b.y=player.y+fy*dist+ry*side;b.z=z;
     syncBall(b);return;
+  }
+  /* a basketball that rolled far from its own court comes home */
+  if(b.kind==='basketball'&&
+     !(typeof duel!=='undefined'&&duel.active&&b===MAIN_BALL)){
+    if(Math.hypot(b.x-b.home.x,b.y-b.home.y)>21){
+      b.awayTimer+=dt;
+      if(b.awayTimer>5){
+        resetBall(b);
+        maybeHint('ballhome','篮球滚远了，回自己球场了');
+        return;
+      }
+    }else b.awayTimer=0;
   }
   if(b.resetTimer>0){
     b.resetTimer-=dt;
@@ -2112,8 +2568,24 @@ function updateBall(b,dt,t){
   if(b.kind==='basketball'&&!b.scored&&b.vz<0&&prevZ>3.05&&b.z<=3.05){
     for(var i=0;i<HOOPS.length;i++){var h=HOOPS[i];
       if(Math.hypot(b.x-h.x,b.y-h.rimY)<0.21){
-        b.scored=true;score.basket++;updateScore(true);
-        toast('投进了！');scoreSound();
+        b.scored=true;
+        if(typeof duel!=='undefined'&&duel.active&&duel.phase==='shot'){
+          var pts=duel.shotDist>6.5?2:1;
+          duel.shotScored=true;
+          if(duel.shooter==='player'){
+            duel.p+=pts;score.basket++;
+            toast(pts===2?'三分！你得2分':'进了！你得1分');
+            ajieSay(pts===2?'我去，这三分……':'行啊你，有两下子');
+          }else{
+            duel.n+=pts;
+            toast(pts===2?'阿杰三分，得2分':'阿杰进了，得1分');
+            ajieSay(pts===2?'三分，学着点！':'就这？防不住我');
+          }
+          updateScore(true);scoreSound();
+        }else{
+          score.basket++;updateScore(true);
+          toast('投进了！');scoreSound();
+        }
         b.vx*=0.3;b.vy*=0.3;b.vz=-1.6;
         break;
       }
@@ -2144,19 +2616,22 @@ function updateInteraction(dt,t){
     chargePower=Math.min(1,chargePower+dt/1.3);
     powerFill.style.width=(chargePower*100)+'%';
   }
-  updateBall(BASKETBALL,dt,t);
+  for(var bi=0;bi<BASKETBALLS.length;bi++)updateBall(BASKETBALLS[bi],dt,t);
   updateBall(FOOTBALL,dt,t);
   updateParticles(dt);
   /* auto-catch a slow basketball at your feet */
-  if(BASKETBALL.state!=='held'&&dropCooldown<=0){
-    var dB=Math.hypot(player.x-BASKETBALL.x,player.y-BASKETBALL.y);
-    if(dB<1.05&&BASKETBALL.z<0.95&&Math.hypot(BASKETBALL.vx,BASKETBALL.vy)<2.5)
-      doPickup();
-    else if(dB<0.6&&BASKETBALL.z<0.8&&dB>0.01){
-      var nx=(BASKETBALL.x-player.x)/dB,ny=(BASKETBALL.y-player.y)/dB;
-      BASKETBALL.x=player.x+nx*0.6;BASKETBALL.y=player.y+ny*0.6;
-      if(playerMoving){BASKETBALL.vx=nx*1.6;BASKETBALL.vy=ny*1.6;BASKETBALL.state='flying';}
-      syncBall(BASKETBALL);
+  if(!heldBall()&&dropCooldown<=0&&
+     !(typeof duel!=='undefined'&&duel.active&&duel.phase!=='player')){
+    var nb2=nearestBall(1.05);
+    if(nb2){
+      var dB=Math.hypot(player.x-nb2.x,player.y-nb2.y);
+      if(nb2.z<0.95&&Math.hypot(nb2.vx,nb2.vy)<2.5)doPickup(nb2);
+      else if(dB<0.6&&nb2.z<0.8&&dB>0.01){
+        var nx=(nb2.x-player.x)/dB,ny=(nb2.y-player.y)/dB;
+        nb2.x=player.x+nx*0.6;nb2.y=player.y+ny*0.6;
+        if(playerMoving){nb2.vx=nx*1.6;nb2.vy=ny*1.6;nb2.state='flying';}
+        syncBall(nb2);
+      }
     }
   }
   /* dribble: small touches knock the ball ahead, then it rolls free
@@ -2191,6 +2666,8 @@ function updateInteraction(dt,t){
   }
   if(dribbleCd.cut>0)dribbleCd.cut-=dt;
   if(dribbleCd.step>0)dribbleCd.step-=dt;
+  if(bbCd.cut>0)bbCd.cut-=dt;
+  if(bbCd.spin>0)bbCd.spin-=dt;
   if(heroMove.kind){heroMove.t+=dt;if(heroMove.t>=heroMove.dur)heroMove.kind=null;}
   if(stepBurstT>0){
     stepBurstT-=dt;
@@ -2205,11 +2682,280 @@ function updateInteraction(dt,t){
     FOOTBALL.state='idle';syncBall(FOOTBALL);
     if(stepBurstT<=0)fireStepBurst();
   }
+  updateDuel(dt,t);
   refreshAction();
   refreshDribble();
+  refreshBbMoves();
 }
+
+/* ================================================================
+   单挑 vs 阿杰 on the court below the grandstand (26,-42), attacking
+   the north hoop. Turn-based possessions: player attacks against
+   Ajie's close defence (crossover/spin stuns him, separation at the
+   release sets shot quality), then Ajie attacks and the player's
+   closeness sets his make probability. First to 5, threes count 2.
+   ================================================================ */
+var duel={active:false,phase:'idle',p:0,n:0,shooter:'player',
+          shotTimer:0,shotScored:false,shotDist:9,clock:0,
+          npcT:0,npcShootT:-1,clockShown:-1};
+var DUEL_RIM={x:26,y:-30.3};
+function duelPlacePlayer(x,y,yaw){
+  player.x=x;player.y=y;player.yaw=player.yawT=yaw;
+  player.pitch=player.pitchT=0.02;
+}
+function startDuel(){
+  ensureAudio();
+  duel.active=true;duel.p=0;duel.n=0;
+  resetAllBasketballs();
+  document.getElementById('btnDuelEnd').style.display='inline-block';
+  closeDialogue();
+  ajieSay('来吧，先到5分！');
+  toast('单挑开始！');
+  scoreSound();
+  duelPlayerPossession(true);
+  updateScore(true);
+}
+function duelPlayerPossession(first){
+  duel.phase='player';duel.shooter='player';duel.clock=18;duel.clockShown=-1;
+  resetBall(MAIN_BALL);
+  MAIN_BALL.state='held';BASKETBALL=MAIN_BALL;
+  duelPlacePlayer(26,-49,0);
+  AJIE.x=26;AJIE.y=-46.1;AJIE.yaw=Math.PI;AJIE.stun=0;AJIE.jumpT=0;
+  if(!first){toast('你的球');ajieSay('来，过我试试');}
+  showHint('你进攻：变向/转身晃开阿杰再投篮，晃得越开越准');
+  updateScore(false);
+}
+function duelNpcPossession(){
+  duel.phase='npc';duel.shooter='ajie';duel.npcT=0;duel.npcShootT=-1;
+  AJIE.dribbleSide=1;AJIE.stun=0;AJIE.jumpT=0;
+  resetBall(MAIN_BALL);
+  MAIN_BALL.state='npc';BASKETBALL=MAIN_BALL;
+  AJIE.x=26;AJIE.y=-49;AJIE.yaw=0;
+  duelPlacePlayer(26,-45.8,Math.PI);
+  toast('阿杰的球');
+  ajieSay('看我怎么过你');
+  showHint('阿杰进攻：贴住他干扰，贴得越近他越不准');
+  updateScore(false);
+}
+function endDuel(sayBye){
+  if(!duel.active)return;
+  duel.active=false;duel.phase='idle';
+  document.getElementById('btnDuelEnd').style.display='none';
+  closeDialogue();
+  resetBall(MAIN_BALL);
+  AJIE.x=AJIE.homeX;AJIE.y=AJIE.homeY;AJIE.stun=0;AJIE.jumpT=0;
+  if(sayBye)ajieSay('不打了？随时来找我');
+  updateScore(false);
+}
+function duelOver(){
+  duel.phase='over';
+  var won=duel.p>=5;
+  toast(won?'你赢了！':'阿杰赢了');
+  if(won){scoreSound();ajieSay('服了服了，你是新单挑王！');}
+  else ajieSay('哈哈，看台下还是我说了算');
+  spawnParticles(26,-42,2.2,50,[0xffd75e,0xd8232a,0xffffff,0x2e8a76],2.8,3.4);
+  dlgNpc=AJIE;
+  dlgEl.style.display='block';
+  dlgName.textContent=AJIE.name;
+  dlgText.textContent=won
+    ?'……行，你赢了 '+duel.p+' : '+duel.n+'。这看台下的场子，今天归你。还敢再来一局吗？'
+    :'打完啦，'+duel.p+' : '+duel.n+'，我赢。不服就再来一局，我等你。';
+  dlgOpts.innerHTML='';
+  [['再来一局',function(){startDuel();}],
+   ['结束单挑',function(){endDuel(true);}]] .forEach(function(o){
+    var b=document.createElement('button');
+    b.textContent=o[0];
+    b.addEventListener('click',function(){ensureAudio();o[1]();});
+    dlgOpts.appendChild(b);
+  });
+  updateScore(true);
+}
+function ajieShoot(){
+  var b=MAIN_BALL;
+  var dx=DUEL_RIM.x-AJIE.x,dy=DUEL_RIM.y-AJIE.y;
+  var D=Math.hypot(dx,dy);
+  duel.shotDist=D;duel.shooter='ajie';duel.phase='shot';
+  duel.shotTimer=0;duel.shotScored=false;
+  var pd=Math.hypot(player.x-AJIE.x,player.y-AJIE.y);
+  var makeP=pd<1.5?0.34:(pd<2.5?0.48:(pd>4?0.74:0.62));
+  var make=Math.random()<makeP;
+  var tx=DUEL_RIM.x,ty=DUEL_RIM.y;
+  if(!make){
+    var ma=Math.random()*Math.PI*2,off=0.38+Math.random()*0.3;
+    tx+=Math.cos(ma)*off;ty+=Math.sin(ma)*off;
+    if(pd<2)ajieSay('被你干扰了……');
+  }
+  b.x=AJIE.x;b.y=AJIE.y+0.5;b.z=2.05;
+  var hx=tx-b.x,hy=ty-b.y,Dd=Math.hypot(hx,hy);
+  var angle=52*Math.PI/180,dyH=3.05-b.z;
+  var denom=2*Math.pow(Math.cos(angle),2)*(Dd*Math.tan(angle)-dyH);
+  var speed=Math.sqrt(GRAV*Dd*Dd/Math.max(denom,0.5));
+  b.state='flying';b.scored=false;
+  b.vx=hx/Dd*speed*Math.cos(angle);
+  b.vy=hy/Dd*speed*Math.cos(angle);
+  b.vz=speed*Math.sin(angle);
+  AJIE.jumpT=0.55;
+  tone(340,0.16,'sine',0.08,620);
+  syncBall(b);
+}
+function updateDuel(dt,t){
+  updateAjie(dt,t);
+  if(!duel.active)return;
+  /* wandering off ends it */
+  if(Math.hypot(player.x-26,player.y+42)>30&&duel.phase!=='over'){
+    endDuel(false);
+    showHint('你离开球场，单挑结束了');
+    return;
+  }
+  if(duel.phase==='player'){
+    duel.clock-=dt;
+    var shown=Math.ceil(duel.clock);
+    if(shown!==duel.clockShown){
+      duel.clockShown=shown;
+      scoreText.textContent='单挑 你 '+duel.p+' : '+duel.n+' 阿杰 · 进攻 '+Math.max(0,shown)+'秒';
+    }
+    if(duel.clock<=0){
+      toast('进攻超时！');ajieSay('磨蹭啥呢，球给我');
+      duelNpcPossession();
+    }
+  }else if(duel.phase==='npc'){
+    duel.npcT+=dt;
+    if(duel.npcShootT>0){
+      duel.npcShootT-=dt;
+      if(duel.npcShootT<=0)ajieShoot();
+    }else{
+      /* dribble toward the hoop with a fake one way, cut the other */
+      var fake=duel.npcT<0.9?1:-1;
+      var tx=26+Math.sin(duel.npcT*2.2)*2.6*fake;
+      var ty=Math.min(-36.5,-49+duel.npcT*3.4);
+      var dx=tx-AJIE.x,dy=ty-AJIE.y,d=Math.hypot(dx,dy);
+      var pd=Math.hypot(player.x-AJIE.x,player.y-AJIE.y);
+      if(pd<1.7&&player.y>AJIE.y){ /* player in front: sidestep */
+        tx=AJIE.x+(AJIE.x<26?-2.4:2.4);ty=AJIE.y+0.6;
+        dx=tx-AJIE.x;dy=ty-AJIE.y;d=Math.hypot(dx,dy);
+      }
+      if(d>0.05){
+        var sp=Math.min(4.3,d/dt);
+        AJIE.x+=dx/d*sp*dt;AJIE.y+=dy/d*sp*dt;
+        AJIE.moving=true;AJIE.walkPhase+=dt*9;
+        AJIE.yaw=Math.atan2(-dx,dy);
+      }else AJIE.moving=false;
+      if(duel.npcT>1.1&&Math.random()<dt*0.5)AJIE.dribbleSide*=-1;
+      var rimD=Math.hypot(DUEL_RIM.x-AJIE.x,DUEL_RIM.y-AJIE.y);
+      if(duel.npcT>=2.7||rimD<4.4||duel.npcT>=4.2){
+        duel.npcShootT=0.38;         /* gather + jump, then release */
+        AJIE.yaw=Math.atan2(-(DUEL_RIM.x-AJIE.x),DUEL_RIM.y-AJIE.y);
+        AJIE.moving=false;
+      }
+    }
+  }else if(duel.phase==='shot'){
+    duel.shotTimer+=dt;
+    var b=MAIN_BALL;
+    if((duel.shotTimer>1.25&&b.z<1.0&&b.vz<0)||duel.shotTimer>3.4){
+      if(duel.p>=5||duel.n>=5)duelOver();
+      else if(duel.shooter==='player'){
+        if(!duel.shotScored)ajieSay('没进！篮板我的');
+        duelNpcPossession();
+      }else{
+        if(!duel.shotScored)ajieSay('哎，这球手感差点');
+        duelPlayerPossession(false);
+      }
+    }
+  }
+}
+function updateAjie(dt,t){
+  var a=AJIE;
+  if(a.sayT>0){a.sayT-=dt;if(a.sayT<=0)a.saySprite.visible=false;}
+  if(a.stun>0)a.stun-=dt;
+  if(a.jumpT>0)a.jumpT-=dt;
+  var distP=Math.hypot(player.x-a.x,player.y-a.y);
+  var talking=dlgNpc===a;
+  a.moving=false;
+  if(duel.active&&duel.phase==='player'){
+    /* close defence: shadow the player, stay between him and the rim */
+    if(a.stun<=0){
+      var gx=(player.x+DUEL_RIM.x)/2,gy=(player.y+DUEL_RIM.y)/2;
+      /* point 1.55m from player toward the rim */
+      var dxr=DUEL_RIM.x-player.x,dyr=DUEL_RIM.y-player.y,dr=Math.hypot(dxr,dyr)||1;
+      gx=player.x+dxr/dr*1.55;gy=player.y+dyr/dr*1.55;
+      gx=Math.max(19.5,Math.min(32.5,gx));
+      gy=Math.max(-54.5,Math.min(-29.5,gy));
+      var dx=gx-a.x,dy=gy-a.y,d=Math.hypot(dx,dy);
+      if(d>0.08){
+        var sp=Math.min(5.3,d/dt);
+        a.x+=dx/d*sp*dt;a.y+=dy/d*sp*dt;
+        a.moving=true;a.walkPhase+=dt*10;
+      }
+    }
+    a.yaw+=wrapAngle(Math.atan2(-(player.x-a.x),player.y-a.y)-a.yaw)*Math.min(1,dt*7);
+  }else if(duel.active&&(duel.phase==='npc'||duel.phase==='shot')){
+    /* movement handled in updateDuel; face the hoop after shooting */
+    if(duel.phase==='shot')
+      a.yaw+=wrapAngle(Math.atan2(-(DUEL_RIM.x-a.x),DUEL_RIM.y-a.y)-a.yaw)*Math.min(1,dt*5);
+  }else if(!duel.active){
+    /* idle warm-up on his court, watches the player come close */
+    var targetYaw=distP<7?Math.atan2(-(player.x-a.x),player.y-a.y):Math.PI/2;
+    a.yaw+=wrapAngle(targetYaw-a.yaw)*Math.min(1,dt*4);
+  }
+  /* keep off the player */
+  if(distP<0.75&&distP>0.01){
+    a.x=player.x+(a.x-player.x)/distP*0.75;
+    a.y=player.y+(a.y-player.y)/distP*0.75;
+  }
+  var jump=a.jumpT>0?Math.sin((0.55-a.jumpT)/0.55*Math.PI)*0.42:0;
+  var bounce=(!duel.active&&!talking)?Math.abs(Math.sin(t*3.2+a.phase))*0.05:0;
+  a.group.position.set(a.x,jump+bounce,-a.y);
+  a.group.rotation.y=a.yaw+Math.PI;
+  a.collider.x1=a.x-0.38;a.collider.x2=a.x+0.38;
+  a.collider.y1=a.y-0.38;a.collider.y2=a.y+0.38;
+  /* body language */
+  var defend=duel.active&&duel.phase==='player';
+  var attack=duel.active&&duel.phase==='npc';
+  a.body.rotation.z=a.stun>0?Math.sin(t*16)*0.16*a.stun:0;
+  a.body.rotation.x=defend?0.16:(attack?0.10:0);
+  if(a.jumpT>0){
+    a.armR.rotation.x=-2.9;a.armL.rotation.x=defend?-2.4:-1.2;
+    a.legL.rotation.x=0.35;a.legR.rotation.x=-0.35;
+  }else if(defend){
+    /* wide stance, arms spread, shuffle */
+    var sh=Math.sin(t*7+a.phase)*0.16;
+    a.armL.rotation.x=-0.5+sh;a.armR.rotation.x=-0.5-sh;
+    a.armL.rotation.z=-1.15;a.armR.rotation.z=1.15;
+    a.legL.rotation.x=sh*1.6;a.legR.rotation.x=-sh*1.6;
+    a.legL.rotation.z=0.22;a.legR.rotation.z=-0.22;
+  }else if(attack){
+    a.armL.rotation.z=-0.25;a.armR.rotation.z=0.25;
+    a.legL.rotation.z=0;a.legR.rotation.z=0;
+    var pumpA=-0.8+Math.sin(t*6.5)*0.5;
+    if((a.dribbleSide||1)>0){a.armR.rotation.x=pumpA;a.armL.rotation.x=Math.sin(a.walkPhase)*0.5;}
+    else{a.armL.rotation.x=pumpA;a.armR.rotation.x=Math.sin(a.walkPhase)*0.5;}
+    if(a.moving){
+      var sw2=Math.sin(a.walkPhase)*0.6;
+      a.legL.rotation.x=sw2;a.legR.rotation.x=-sw2;
+    }
+  }else{
+    a.armL.rotation.z=-0.10;a.armR.rotation.z=0.10;
+    a.legL.rotation.z=0;a.legR.rotation.z=0;
+    if(talking){
+      a.armL.rotation.x=Math.sin(t*2.4)*0.14;
+      a.armR.rotation.x=Math.sin(t*2.4+1)*0.14;
+      a.legL.rotation.x*=0.85;a.legR.rotation.x*=0.85;
+    }else{
+      /* shadow dribble warm-up */
+      a.armR.rotation.x=-0.75+Math.sin(t*5.5+a.phase)*0.5;
+      a.armL.rotation.x=Math.sin(t*1.8+a.phase)*0.12;
+      a.legL.rotation.x=Math.sin(t*3.2+a.phase)*0.12;
+      a.legR.rotation.x=-Math.sin(t*3.2+a.phase)*0.12;
+    }
+  }
+  a.head.rotation.y=(!duel.active&&distP<12)
+    ?Math.max(-0.7,Math.min(0.7,wrapAngle(Math.atan2(-(player.x-a.x),player.y-a.y)-a.yaw)))
+    :Math.sin(t*0.4+a.phase)*0.25;
+  a.head.rotation.x=talking?Math.sin(t*2.6)*0.05:0;
+}
+
 updateScore(false);
-syncBall(BASKETBALL);syncBall(FOOTBALL);
+BASKETBALLS.forEach(syncBall);syncBall(FOOTBALL);
 
 /* ---------- day / dusk ---------- */
 var SUN_DAY=new THREE.Color(0xfff1da),SUN_DUSK=new THREE.Color(0xff9a4d);
