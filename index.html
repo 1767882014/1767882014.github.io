@@ -382,8 +382,11 @@ function buildInterior(cx,cy,w,d,wallMat){
     iwall(-8,-122.5,zc,0.3,10,3.6,innerBlue);
     iwall(8,-122.5,zc,0.3,10,3.6,innerBlue);
     if(fz===0){
-      /* south rooms: 广播站 door, lobby opening, 食堂 door */
-      [[-24,-18.8],[-17.2,-1],[1,15.2],[16.8,24]].forEach(function(seg){
+      /* south rooms: wide 2.6m doors so the joystick can actually
+         get through — 广播站 door at x=-18, stair opening x[-6.4,-3.2]
+         (the stairs cross this wall), lobby opening, 食堂 door x=16 */
+      [[-24,-19.3],[-16.7,-6.4],[-3.2,-1.3],[1.3,14.7],[17.3,24]]
+      .forEach(function(seg){
         iwall((seg[0]+seg[1])/2,-130,zc,seg[1]-seg[0],0.3,3.6,inner);
       });
     }else{
@@ -401,8 +404,22 @@ function buildInterior(cx,cy,w,d,wallMat){
     makeSign('教室',0,-127.72,fz+2.95,1.7,false);
     makeSign('教室',16,-127.72,fz+2.95,1.7,false);
   });
-  makeSign('广播站',-18,-129.78,2.95,2.2,true,'#7a2a6e');
-  makeSign('食堂',16,-129.78,2.95,2.2,true,'#b05a20');
+  makeSign('广播站',-18,-129.78,3.05,2.7,true,'#7a2a6e');
+  makeSign('食堂',16,-129.78,3.05,2.7,true,'#b05a20');
+  makeSign('广播站',-18,-130.22,3.05,2.7,false,'#7a2a6e');
+  makeSign('食堂',16,-130.22,3.05,2.7,false,'#b05a20');
+  /* coloured door frames + threshold mats (visual only, no collider)
+     so both doors read clearly from the corridor */
+  [[-18,0x7a2a6e],[16,0xb05a20]].forEach(function(dr){
+    var fm=M(dr[1],0.65);
+    box(dr[0]-1.32,-130,1.35,0.14,0.44,2.7,fm,{cast:false});
+    box(dr[0]+1.32,-130,1.35,0.14,0.44,2.7,fm,{cast:false});
+    box(dr[0],-130,2.82,2.78,0.44,0.24,fm,{cast:false});
+    box(dr[0],-130,0.075,2.6,1.7,0.03,fm,{cast:false});
+  });
+  /* the only entrance is on the south side; say so on the north
+     facade, which is what you see coming from the courts */
+  makeSign('教学楼入口在南边',0,-117.22,3.65,5.6,true,'#8c2a2a');
   makeSign('好好学习 · 天天向上',0,-127.68,2.9,5.2,false,'#8c2a2a');
   /* classrooms: blackboard, teacher desk, desk/chair rows */
   [0,3.6].forEach(function(fz){
@@ -458,13 +475,14 @@ function buildInterior(cx,cy,w,d,wallMat){
       M([0xb05a30,0xe8d8a8,0x7ab648,0xd8734a][i],0.7),{cast:false});
   });
   makeSign('今日菜单 · 红烧肉 面条 鸡腿饭 奶茶',16,-134.25,2.75,6.4,true,'#b05a20');
-  [10.5,14,17.5,21].forEach(function(tx){
-    tableI.add(tx,-131.7,0.4,2.2,1.0,0.8);
-    chairI.add(tx-0.6,-130.85,0.28,0.52,0.5,0.56);
-    chairI.add(tx+0.6,-130.85,0.28,0.52,0.5,0.56);
-    chairI.add(tx-0.6,-132.55,0.28,0.52,0.5,0.56);
-    chairI.add(tx+0.6,-132.55,0.28,0.52,0.5,0.56);
-    collideZ(tx,-131.7,2.3,1.1,0,1);
+  /* tables flank the door path (x=16 stays clear from door to counter) */
+  [10,13.2,19.8,22.5].forEach(function(tx){
+    tableI.add(tx,-131.9,0.4,2.2,1.0,0.8);
+    chairI.add(tx-0.6,-131.05,0.28,0.52,0.5,0.56);
+    chairI.add(tx+0.6,-131.05,0.28,0.52,0.5,0.56);
+    chairI.add(tx-0.6,-132.75,0.28,0.52,0.5,0.56);
+    chairI.add(tx+0.6,-132.75,0.28,0.52,0.5,0.56);
+    collideZ(tx,-131.9,2.3,1.1,0,1);
   });
   /* ceiling light panels + interior point lights */
   var lightMat=new THREE.MeshStandardMaterial({color:0xfff6dd,
@@ -1531,23 +1549,6 @@ function updateHero(dt,t){
       h.legR.rotation.x=-0.2-0.75*raise;h.legL.rotation.x=0.45*raise;
       h.body.rotation.x=0.14*raise;h.body.position.y+=0.04*mEnv;
       h.head.rotation.x+=-0.35*raise;
-    }else if(heroMove.kind==='jumpshot'){
-      /* crouch, rise with the ball overhead, wrist-snap release,
-         then a soft landing crouch */
-      var jt=heroMove.t;
-      var crouch=jt<0.2?Math.sin(jt/0.2*Math.PI/2):Math.max(0,1-(jt-0.2)/0.14);
-      crouch=Math.max(crouch,smooth01(0.95,1.04,jt)*0.75);
-      var jRaise=smooth01(0.2,0.48,jt),wrist=smooth01(0.5,0.64,jt);
-      h.body.position.y-=0.14*crouch;
-      h.body.scale.y*=1-0.16*crouch;
-      h.body.rotation.x=0.18*crouch-0.05*jRaise;
-      h.legL.rotation.x=0.55*crouch+0.4*jRaise*(1-wrist);
-      h.legR.rotation.x=0.55*crouch-0.55*jRaise*(1-wrist);
-      h.armL.rotation.x=-0.9-1.5*jRaise+0.55*wrist;
-      h.armR.rotation.x=-0.9-1.85*jRaise+0.9*wrist;
-      h.armL.rotation.z=-0.35+0.18*jRaise;
-      h.armR.rotation.z=0.35-0.18*jRaise;
-      h.head.rotation.x+=-0.3*jRaise;
     }else if(heroMove.kind==='dunk'){
       var dRaise=smooth01(0.35,0.62,mp),dHang=smooth01(0.62,0.78,mp);
       h.armR.rotation.x=-0.8-2.0*dRaise+0.35*dHang;
@@ -1643,6 +1644,7 @@ function updateHero(dt,t){
 }
 
 function wrapAngle(a){
+  if(!isFinite(a))return 0;
   while(a>Math.PI)a-=Math.PI*2;
   while(a<-Math.PI)a+=Math.PI*2;
   return a;
@@ -1709,7 +1711,7 @@ var DIALOGUES={
       opts:[['来！开始单挑','duel'],['规则咋玩？','rules'],['你很强吗？','who'],['先逛逛','bye']]},
     again:{text:'又来了？上次还没服气？来，打11分还是21分你选，三分算2分，输了别哭。',
       opts:[['开始单挑','duel'],['规则咋玩？','rules'],['先逛逛','bye']]},
-    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身/背后运球晃开我，点「跳投」起跳出手，禁区内上篮，按住跑冲篮下还能扣篮；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
+    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身/背后运球晃开我，按住「投篮」蓄力出手，禁区内上篮，按住跑冲篮下还能扣篮；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
       opts:[['懂了，开始单挑','duel'],['先逛逛','bye']]},
     who:{text:'强不强，打了就知道。我这变向，体育老师都防不住。你那大肚皮……运球别把球弹飞了啊，哈哈。',
       opts:[['少废话，开始单挑','duel'],['先逛逛','bye']]},
@@ -1721,7 +1723,7 @@ var DIALOGUES={
       opts:[['来！开始单挑','duel'],['规则咋玩？','rules'],['你哥很强吗？','who'],['先逛逛','bye']]},
     again:{text:'又来啦？上次打得挺痛快。再来一局，打11分还是21分你选，三分算2分！',
       opts:[['开始单挑','duel'],['规则咋玩？','rules'],['先逛逛','bye']]},
-    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身/背后运球晃开我，点「跳投」起跳出手，禁区内上篮，按住跑冲篮下还能扣篮；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
+    rules:{text:'半场单挑：只在北边这半块场打，出界、过中线都违例换球权。你进攻我贴身防，变向/转身/背后运球晃开我，按住「投篮」蓄力出手，禁区内上篮，按住跑冲篮下还能扣篮；换我进攻，你贴近了能断球盖帽。先到所选分数赢。',
       opts:[['懂了，开始单挑','duel'],['先逛逛','bye']]},
     who:{text:'我哥大B哥那是真强，我还差点火候，不过防你那大肚皮应该够了，哈哈。打赢我，再去挑战他！',
       opts:[['少废话，开始单挑','duel'],['先逛逛','bye']]},
@@ -2219,8 +2221,12 @@ function refreshContext(){
      FOOTBALL.state!=='drib'&&player.groundH<1.8&&
      !(typeof duel!=='undefined'&&duel.active)&&
      !(typeof fduel!=='undefined'&&fduel.active)){
-    if(Math.hypot(player.x+18,player.y+132.6)<2.9)kind='song';
-    else if(Math.hypot(player.x-16,player.y+132.6)<3.4)kind='food';
+    if(player.y<-130.2&&Math.hypot(player.x+18,player.y+132.4)<3.6)kind='song';
+    else if(player.y<-130.2&&Math.hypot(player.x-16,player.y+132.4)<4.0)kind='food';
+    else if(player.y>=-130.2&&player.y<-127.4&&Math.abs(player.x+18)<2.8)
+      maybeHint('door-song','广播站就在南边，推门进去点歌');
+    else if(player.y>=-130.2&&player.y<-127.4&&Math.abs(player.x-16)<2.8)
+      maybeHint('door-food','食堂就在南边，推门进去打饭');
   }
   contextKind=kind;
   contextBtn.style.display=kind?'block':'none';
@@ -2246,9 +2252,9 @@ var bowlGroup=(function(){
 function startEating(dish){
   if(eating.active)return;
   var best=null,bd=1e9;
-  [10.5,14,17.5,21].forEach(function(tx){
+  [10,13.2,19.8,22.5].forEach(function(tx){
     [-0.6,0.6].forEach(function(off){
-      var sx=tx+off,sy=-130.85;
+      var sx=tx+off,sy=-131.05;
       var d=Math.hypot(player.x-sx,player.y-sy);
       if(d<bd){bd=d;best={x:sx,y:sy,tx:tx};}
     });
@@ -2260,7 +2266,7 @@ function startEating(dish){
   sitSeatX=best.x;sitSeatY=best.y;
   sitYaw=Math.PI;
   player.yawT=Math.PI;
-  bowlGroup.position.set(best.x,0.88,131.55);
+  bowlGroup.position.set(best.x,0.88,131.7);
   bowlGroup.visible=true;
   toast(dish+'来啦！');
   tone(520,0.14,'triangle',0.1,760);
@@ -3172,7 +3178,6 @@ function desiredAction(){
   if(held){BASKETBALL=held;
     if(dunk.active)return 'dunk';
     if(layup.active)return 'layup';
-    if(jumpshot.active)return 'shoot';
     return dunkHoop()?'dunk':(layupHoop()?'layup':'shoot');}
   var nb=nearestBall(2.3);
   if(nb){BASKETBALL=nb;
@@ -3206,10 +3211,10 @@ function doPickup(ball){
   }
   b.state='held';b.vx=b.vy=b.vz=0;b.scored=false;b.resetTimer=0;
   tone(520,0.09,'triangle',0.15,760);
-  maybeHint('shoot','按住「投篮」蓄力投出，或点「跳投」起跳出手 · 禁区内点「上篮」');
+  maybeHint('shoot','按住「投篮」蓄力投出 · 禁区内点「上篮」· 按住跑冲篮下能「扣篮」');
 }
 function doDrop(){
-  if(layup.active||jumpshot.active||sitting)return;
+  if(layup.active||dunk.active||sitting)return;
   var b=heldBall();
   if(!b)return;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
@@ -3219,8 +3224,6 @@ function doDrop(){
 }
 function doShoot(power){
   var b=heldBall()||BASKETBALL;
-  var jumpShot=player.jumpH>0.25;
-  if(jumpShot)power=0.5+(power-0.5)*0.72;  /* 跳投：出手更稳，蓄力容错更大 */
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw);
   b.x=player.x+fx*0.7;b.y=player.y+fy*0.7;b.z=player.groundH+player.jumpH+1.95;
   /* aim assist: nearest hoop roughly in front, blend view toward it */
@@ -3250,11 +3253,11 @@ function doShoot(power){
   /* duel: separation from the defender decides how clean the look is */
   if(typeof duel!=='undefined'&&duel.active&&duel.phase==='player'){
     var sep=Math.hypot(player.x-OPP.x,player.y-OPP.y);
-    var openness=sep+(OPP.stun>0?1.6:0)+(jumpShot?0.7:0);
+    var openness=sep+(OPP.stun>0?1.6:0);
     duel.shotDist=best?Math.hypot(best.x-player.x,best.rimY-player.y):9;
     duel.shooter='player';duel.phase='shot';duel.shotTimer=0;duel.shotScored=false;
     OPP.jumpT=0.55;
-    if(sep<1.35&&OPP.stun<=0&&Math.random()<OPP.diff.block*(jumpShot?0.35:1)){
+    if(sep<1.35&&OPP.stun<=0&&Math.random()<OPP.diff.block){
       b.state='flying';b.scored=false;
       var kx=(player.x-OPP.x)/(sep||1),ky=(player.y-OPP.y)/(sep||1);
       b.vx=kx*3.2-dirY*1.5;b.vy=ky*3.2+dirX*1.5;b.vz=1.2;
@@ -3283,25 +3286,23 @@ function doShoot(power){
   b.state='flying';b.scored=false;
   b.vx=dirX*speed*Math.cos(angle);b.vy=dirY*speed*Math.cos(angle);
   b.vz=speed*Math.sin(angle);
-  if(jumpShot)toast('跳投！');
   tone(340,0.16,'sine',0.08,620);
   syncBall(b);
 }
 
 /* ================================================================
-   上篮 / 跳投 / 扣篮 / 长椅 / 起球
+   上篮 / 扣篮 / 长椅 / 起球
    - 禁区内持球: action button becomes 上篮 (tap: two steps, jump,
      soft finish or bank shot, high make rate)
-   - 持球时「跳」变「跳投」: tap for a scripted jump shot,
-     fixed 78.91% make rate (duel: close defence can block it)
-   - 按住跑冲到篮下: buttons become 扣篮 (slam + hang + board shake)
+   - 持球时「跳」还是「跳」: plain jump, shooting is the charge
+     shot on the action button
+   - 按住跑冲到篮下: action button becomes 扣篮 (slam + hang)
    - 带足球时跳键隐藏; 场边长椅能坐下看球场
    - 单挑每回合先起球: defender bounce/foot-passes to the attacker,
      offence clock starts on the catch
    ================================================================ */
 var layup={active:false,t:0,runT:0.4,hoop:null,ball:null,fromX:0,fromY:0,
            toX:0,toY:0,side:1,bank:false,released:false,jumped:false};
-var jumpshot={active:false,t:0,hoop:null,ball:null,released:false,jumped:false};
 var dunk={active:false,t:0,runT:0.4,hoop:null,ball:null,fromX:0,fromY:0,
           toX:0,toY:0,side:1,slammed:false,jumped:false,hangH:1.35};
 var checkBall={active:false,t:0,dur:0.9,sport:'basket',attacker:'player',
@@ -3336,7 +3337,7 @@ function layupHoop(){
 function dunkHoop(){
   /* sprinting with the ball into the paint, facing the rim */
   if(!heldBall()||!(sprinting||keys['shift'])||!playerMoving)return null;
-  if(charging||layup.active||jumpshot.active||dunk.active||sitting)return null;
+  if(charging||layup.active||dunk.active||sitting)return null;
   var fx=-Math.sin(player.yaw),fy=Math.cos(player.yaw),best=null,bd=1e9;
   for(var i=0;i<HOOPS.length;i++){var h=HOOPS[i];
     var dx=h.x-player.x,dy=h.rimY-player.y,D=Math.hypot(dx,dy);
@@ -3352,7 +3353,7 @@ function refreshJumpBtn(){
   if(!jumpBtn)return;
   /* no jump button while dribbling the football */
   jumpBtn.style.display=(FOOTBALL.state==='drib')?'none':'block';
-  var label=heldBall()?((dunk.active||dunkHoop())?'扣篮':'跳投'):'跳';
+  var label='跳';   /* holding a basketball never renames the jump button */
   if(label!==jumpBtnLabel){
     jumpBtnLabel=label;jumpBtn.textContent=label;
     jumpBtn.style.fontSize=label.length>1?'15px':'17px';
@@ -3360,14 +3361,14 @@ function refreshJumpBtn(){
 }
 function clearSitLayup(){
   sitting=false;sitBlend=0;sitBench=null;nearBench=null;
-  layup.active=false;jumpshot.active=false;dunk.active=false;
+  layup.active=false;dunk.active=false;
   checkBall.active=false;
   if(typeof heroMove!=='undefined'&&heroMove.kind&&
-     ['layup','jumpshot','dunk','pass','catch'].indexOf(heroMove.kind)>=0)
+     ['layup','dunk','pass','catch'].indexOf(heroMove.kind)>=0)
     heroMove.kind=null;
   if(sitBtn)sitBtn.style.display='none';
 }
-function scriptedShotActive(){return layup.active||jumpshot.active||dunk.active;}
+function scriptedShotActive(){return layup.active||dunk.active;}
 function duelAttacking(){
   return typeof duel!=='undefined'&&duel.active&&duel.phase==='player';
 }
@@ -3384,13 +3385,13 @@ function doLayup(){
   layup.bank=Math.abs(player.x-h.x)>0.85;
   layup.released=false;layup.jumped=false;
   heroMove={kind:'layup',t:0,dur:layup.runT+0.24,dir:side};
-  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  player.yawT=Math.atan2(-(h.x-player.x),h.rimY-player.y);
   tone(420,0.12,'triangle',0.09,640);
 }
 function updateLayup(dt){
   var h=layup.hoop;
   layup.t+=dt;
-  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  player.yawT=Math.atan2(-(h.x-player.x),h.rimY-player.y);
   if(layup.t<layup.runT){
     var p=layup.t/layup.runT,k=p*p*(3-2*p);
     var tx=layup.fromX+(layup.toX-layup.fromX)*k;
@@ -3444,65 +3445,6 @@ function releaseLayup(){
   tone(520,0.16,'sine',0.08,820);
   syncBall(b);
 }
-function doJumpShot(){
-  var b=heldBall();
-  if(!b||scriptedShotActive()||sitting||player.jumpH>0.04||player.stunT>0)return;
-  if(charging){ /* tapping 跳投 cancels the charge shot */
-    charging=false;chargeKind=null;
-    powerWrap.style.display='none';actionBtn.classList.remove('charging');
-  }
-  var h=nearestHoop();
-  if(!h)return;
-  jumpshot.active=true;jumpshot.t=0;jumpshot.hoop=h;jumpshot.ball=b;
-  jumpshot.released=false;jumpshot.jumped=false;
-  heroMove={kind:'jumpshot',t:0,dur:1.05,dir:b.side||1};
-  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
-}
-function updateJumpShot(dt){
-  jumpshot.t+=dt;
-  if(!jumpshot.released)
-    player.yawT=Math.atan2(-(jumpshot.hoop.x-player.x),
-                           jumpshot.hoop.rimY-player.y);
-  playerMoving=false;playerVelX=0;playerVelY=0;
-  if(jumpshot.t>=0.2&&!jumpshot.jumped){
-    jumpshot.jumped=true;
-    player.jumpV=4.4;player.jumpH=Math.max(player.jumpH,0.02);
-    thump(0.15,80);
-  }
-  if(jumpshot.t>=0.52&&!jumpshot.released)releaseJumpShot();
-  if(jumpshot.t>=0.92)jumpshot.active=false;
-}
-function releaseJumpShot(){
-  jumpshot.released=true;
-  var b=jumpshot.ball,h=jumpshot.hoop;
-  if(!b||b.state!=='held'){jumpshot.active=false;return;}
-  var dx=h.x-player.x,dy=h.rimY-player.y,D=Math.hypot(dx,dy)||1;
-  b.x=player.x+dx/D*0.55;b.y=player.y+dy/D*0.55;
-  b.z=player.groundH+player.jumpH+2.0;
-  var dist=Math.hypot(h.x-b.x,h.rimY-b.y);
-  if(duelAttacking()){
-    var sep=Math.hypot(player.x-OPP.x,player.y-OPP.y);
-    duel.shotDist=D;duel.shooter='player';duel.phase='shot';
-    duel.shotTimer=0;duel.shotScored=false;OPP.jumpT=0.55;
-    if(sep<1.35&&OPP.stun<=0&&Math.random()<OPP.diff.block){
-      b.state='flying';b.scored=false;
-      var kx=(player.x-OPP.x)/(sep||1),ky=(player.y-OPP.y)/(sep||1);
-      b.vx=kx*3.2-dy/D*1.5;b.vy=ky*3.2+dx/D*1.5;b.vz=1.2;
-      toast('被'+OPP.name+'盖了！');oppSay(pickTaunt(TAUNTS.block));
-      thump(0.3,120);syncBall(b);return;
-    }
-  }
-  /* fixed 78.91% make rate, wherever you shoot from */
-  var make=Math.random()<0.7891;
-  var gx=h.x+(make?0:(Math.random()<0.5?-0.42:0.42));
-  var T=Math.min(2.4,0.72+dist*0.065);
-  b.state='flying';b.scored=false;
-  b.vx=(gx-b.x)/T;b.vy=(h.rimY-b.y)/T;
-  b.vz=(3.05-b.z)/T+0.5*GRAV*T;
-  toast('跳投！');
-  tone(340,0.16,'sine',0.08,620);
-  syncBall(b);
-}
 function doDunk(){
   var b=heldBall(),h=dunkHoop()||layupHoop();
   if(!b||!h||scriptedShotActive()||sitting||player.jumpH>0.04)return;
@@ -3519,13 +3461,13 @@ function doDunk(){
   dunk.runT=Math.max(0.28,Math.min(0.55,runDist/6.2));
   dunk.slammed=false;dunk.jumped=false;
   heroMove={kind:'dunk',t:0,dur:dunk.runT+1.05,dir:side};
-  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  player.yawT=Math.atan2(-(h.x-player.x),h.rimY-player.y);
   tone(300,0.18,'triangle',0.1,560);
 }
 function updateDunk(dt){
   var h=dunk.hoop,dir=hoopDir(h);
   dunk.t+=dt;
-  player.yawT=Math.atan2(-(h.x-player.x),h.y-player.y);
+  player.yawT=Math.atan2(-(h.x-player.x),h.rimY-player.y);
   var slamT=dunk.runT+0.42,hangEnd=slamT+0.55;
   if(dunk.t<dunk.runT){
     var p=dunk.t/dunk.runT,k=p*p*(3-2*p);
@@ -3750,7 +3692,7 @@ function finishCheckBall(){
     if(checkBall.attacker==='player'){
       b.state='held';BASKETBALL=b;
       duel.phase='player';duel.clock=18;duel.clockShown=-1;
-      showHint('接住了！你进攻：晃开'+OPP.name+'点「跳投」，禁区内点「上篮」，按住跑冲篮下能「扣篮」');
+      showHint('接住了！你进攻：晃开'+OPP.name+'按住「投篮」蓄力出手，禁区内点「上篮」，按住跑冲篮下能「扣篮」');
     }else{
       b.state='npc';b.npcOwner=OPP;BASKETBALL=b;
       duel.phase='npc';duel.npcT=0;duel.npcShootT=-1;
@@ -4032,7 +3974,7 @@ function refreshBbMoves(){
   bbCutBtn.classList.toggle('cd',bbCd.cut>0);
   bbSpinBtn.classList.toggle('cd',bbCd.spin>0);
   bbBehindBtn.classList.toggle('cd',bbCd.behind>0);
-  if(show)maybeHint('bbmove','变向/转身/背后运球晃人 · 点「跳投」出手');
+  if(show)maybeHint('bbmove','变向/转身/背后运球晃人 · 按住「投篮」出手');
 }
 function duelShakeMove(){
   if(typeof duel!=='undefined'&&duel.active&&duel.phase==='player'&&
@@ -4093,9 +4035,7 @@ function doJump(){
 }
 function doJumpButton(){
   if(sitting){doSitToggle();return;}
-  if(heldBall()){
-    if(dunkHoop())doDunk();else doJumpShot();
-  }else doJump();
+  doJump();   /* jump stays jump even with the ball; dunk is the action button */
 }
 jumpBtn.addEventListener('pointerdown',function(e){
   e.preventDefault();ensureAudio();doJumpButton();
@@ -4292,11 +4232,6 @@ function updateBall(b,dt,t){
       dist=0.72-1.25*Math.sin(bp*Math.PI);
       side=Math.cos(bp*Math.PI)*0.45*heroMove.dir;
       z=player.groundH+0.72+0.22*Math.sin(bp*Math.PI);
-    }else if(jumpshot.active&&!jumpshot.released){
-      dist=0.62;side=0.18*b.sideCur;
-      z=player.groundH+player.jumpH+(jumpshot.t<0.2
-        ?1.05-0.3*Math.sin(jumpshot.t/0.2*Math.PI/2)
-        :1.35+0.65*smooth01(0.2,0.5,jumpshot.t));
     }else if(dunk.active&&!dunk.slammed){
       dist=0.52;side=0.30*dunk.side;
       z=player.groundH+player.jumpH+1.55+0.55*smooth01(0.3,0.65,
@@ -4675,7 +4610,7 @@ function updateInteraction(dt,t){
   updateHearts(dt);
   updateStickers(dt,t);
   if(player.x>=-24&&player.x<=24&&player.y>=-134.5&&player.y<=-117.5)
-    maybeHint('inside','进教学楼了：左手边楼梯上二楼，广播站在西边，食堂在东边');
+    maybeHint('inside','进教学楼了：往前到走廊，广播站在西边南侧，食堂在东边南侧，门口有牌子');
   refreshDefense();
   refreshAction();
   refreshDribble();
@@ -5398,6 +5333,14 @@ function animate(){
   try{
     var dtRaw=clock.getDelta();var dt=Math.min(dtRaw,0.05);
     var t=clock.elapsedTime;
+    /* a NaN yaw/position would blank the whole view forever; heal it */
+    if(!isFinite(player.yaw))player.yaw=0;
+    if(!isFinite(player.yawT))player.yawT=player.yaw;
+    if(!isFinite(player.pitch))player.pitch=0;
+    if(!isFinite(player.pitchT))player.pitchT=player.pitch;
+    if(!isFinite(player.x)||!isFinite(player.y)){
+      player.x=START.x;player.y=START.y;
+    }
     /* smoothed look: input sets targets, view eases toward them */
     var lookK=Math.min(1,dt*15);
     player.yaw+=wrapAngle(player.yawT-player.yaw)*lookK;
@@ -5412,11 +5355,10 @@ function animate(){
     if(keys['e'])player.yawT-=1.9*dt;
     var len=Math.hypot(ix,iz);
     var moving=len>0.08;
-    /* scripted sequences drive the player: layup/jumpshot/dunk run-up,
+    /* scripted sequences drive the player: layup/dunk run-up,
        sitting down, and waiting for the check-ball pass */
     var scripted=false;
     if(layup.active){scripted=true;updateLayup(dt);}
-    else if(jumpshot.active){scripted=true;updateJumpShot(dt);}
     else if(dunk.active){scripted=true;updateDunk(dt);}
     if(sitting||sitBlend>0.02){scripted=true;updateSit(dt);}
     if(checkBall.active)scripted=true;
