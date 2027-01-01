@@ -16,7 +16,7 @@
   #title{top:calc(env(safe-area-inset-top,0px) + 10px);left:14px;pointer-events:none}
   #title h1{font-size:19px;font-weight:700;letter-spacing:2px}
   #title p{font-size:11px;opacity:.92;margin-top:2px;letter-spacing:1px}
-  #map{top:calc(env(safe-area-inset-top,0px) + 58px);left:14px;width:84px;height:201px;border-radius:8px;background:rgba(20,34,28,.42);border:1px solid rgba(255,255,255,.35);pointer-events:none}
+  #map{top:calc(env(safe-area-inset-top,0px) + 92px);left:14px;width:84px;height:201px;border-radius:8px;background:rgba(20,34,28,.42);border:1px solid rgba(255,255,255,.35);pointer-events:none}
   #zone{left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 18px);font-size:14px;font-weight:600;letter-spacing:3px;background:rgba(18,30,24,.45);padding:6px 16px;border-radius:999px;pointer-events:none;white-space:nowrap}
   #hint{left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 58px);font-size:12px;background:rgba(18,30,24,.5);padding:7px 14px;border-radius:999px;pointer-events:none;white-space:nowrap;transition:opacity 1.2s}
   #btns{top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;display:flex;flex-direction:row;gap:7px}
@@ -100,16 +100,27 @@
     #viewBtn{min-width:96px;height:44px;font-size:13px}
     #rotate{top:calc(env(safe-area-inset-top,0px) + 148px);font-size:12px}
   }
-  #stickerHud{left:14px;top:calc(env(safe-area-inset-top,0px) + 267px);background:rgba(18,30,24,.55);border:1px solid rgba(255,215,94,.65);color:#ffe9a8;font-size:12px;font-weight:700;letter-spacing:1px;padding:6px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(4px)}
+  #stickerHud{left:14px;top:calc(env(safe-area-inset-top,0px) + 301px);background:rgba(18,30,24,.55);border:1px solid rgba(255,215,94,.65);color:#ffe9a8;font-size:12px;font-weight:700;letter-spacing:1px;padding:6px 11px;border-radius:999px;cursor:pointer;backdrop-filter:blur(4px)}
   #contextBtn{background:rgba(180,90,20,.94);display:none;font-size:14px}
   @media (max-width:560px){#stickerHud{top:calc(env(safe-area-inset-top,0px) + 349px);font-size:11px}}
   @media (max-height:500px){#map{width:56px;height:134px}#stickerHud{top:calc(env(safe-area-inset-top,0px) + 200px)}}
-  /* busuanzi visit counter: small pill under the sticker badge,
-     invisible until real numbers arrive (load failure = stays hidden) */
-  #visitCounter{left:14px;top:calc(env(safe-area-inset-top,0px) + 305px);background:rgba(18,30,24,.45);border:1px solid rgba(255,255,255,.28);color:rgba(255,255,255,.92);font-size:11px;font-weight:600;letter-spacing:.5px;padding:6px 10px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .6s;backdrop-filter:blur(4px)}
-  #visitCounter.show{opacity:1}
-  @media (max-width:560px){#visitCounter{top:calc(env(safe-area-inset-top,0px) + 385px);font-size:10px;padding:5px 8px}}
-  @media (max-height:500px){#visitCounter{left:auto;right:12px;top:calc(env(safe-area-inset-top,0px) + 58px)}}
+  /* busuanzi visit counter: always-visible pill right under the title
+     in the top-left corner; shows a loading note until numbers arrive */
+  #visitCounter{left:14px;top:calc(env(safe-area-inset-top,0px) + 54px);z-index:13;background:rgba(18,30,24,.68);border:1.5px solid rgba(255,215,94,.85);color:#fff;font-size:13px;font-weight:700;letter-spacing:.5px;padding:6px 12px;border-radius:999px;pointer-events:none;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.35);backdrop-filter:blur(4px)}
+  #visitCounter b{color:#ffd75e;font-size:14px}
+  @media (max-width:560px){
+    #visitCounter{top:calc(env(safe-area-inset-top,0px) + 52px);font-size:12px;padding:5px 10px}
+    #score{top:calc(env(safe-area-inset-top,0px) + 90px)}
+    #btns{top:calc(env(safe-area-inset-top,0px) + 130px)}
+    #map{top:calc(env(safe-area-inset-top,0px) + 178px)}
+    #stickerHud{top:calc(env(safe-area-inset-top,0px) + 377px)}
+    #rotate{top:calc(env(safe-area-inset-top,0px) + 178px)}
+  }
+  @media (max-height:500px){
+    #visitCounter{left:166px;top:calc(env(safe-area-inset-top,0px) + 12px)}
+    #map{top:calc(env(safe-area-inset-top,0px) + 58px)}
+    #stickerHud{top:calc(env(safe-area-inset-top,0px) + 200px)}
+  }
   #err{position:fixed;z-index:99;left:12px;right:12px;top:70px;display:none;background:rgba(140,20,20,.92);color:#fff;font-size:13px;line-height:1.5;padding:12px 14px;border-radius:10px;word-break:break-all}
 </style>
 </head>
@@ -148,7 +159,7 @@
 <button class="rbtn cB r0" id="sitBtn">坐下</button>
 <button class="rbtn cB r1" id="contextBtn">点歌</button>
 <button class="hud" id="stickerHud">奶娃贴纸 0/5</button>
-<div class="hud" id="visitCounter" aria-label="访问统计"><span id="busuanzi_container_site_pv">访问 <span id="busuanzi_value_site_pv">–</span> 次</span> · <span id="busuanzi_container_site_uv">访客 <span id="busuanzi_value_site_uv">–</span> 人</span></div>
+<div class="hud" id="visitCounter" aria-label="访问统计"><span id="visitLoading">访问统计加载中…</span><span id="visitNums" style="display:none"><span id="busuanzi_container_site_pv">访问 <b id="busuanzi_value_site_pv">–</b> 次</span> · <span id="busuanzi_container_site_uv">访客 <b id="busuanzi_value_site_uv">–</b> 人</span></span></div>
 <div id="dialogue">
   <button id="dlgClose" aria-label="关闭对话">✕</button>
   <div id="dlgName">保安</div>
@@ -5480,19 +5491,32 @@ drawMap();
 animate();
 })();
 </script>
-<script async src="//busuanzi.ibruce.com/busuanzi/2.3/busuanzi.pure.mini.js"></script>
+<script async src="https://busuanzi.ibruce.com/busuanzi/2.3/busuanzi.pure.mini.js"></script>
 <script>
-/* reveal the visit counter only once busuanzi fills in real numbers;
-   if it is blocked or fails, the pill simply never appears */
+/* visit counter pill under the title: always visible. Shows a loading
+   note, swaps to real numbers when busuanzi answers, retries the script
+   once, and says so plainly if it still cannot load. */
 (function(){
-  var box=document.getElementById('visitCounter');
+  var loading=document.getElementById('visitLoading');
+  var nums=document.getElementById('visitNums');
   var pv=document.getElementById('busuanzi_value_site_pv');
-  if(!box||!pv)return;
-  var tries=0;
+  if(!loading||!nums||!pv)return;
+  var tries=0,retried=false;
   var timer=setInterval(function(){
     tries++;
-    if(/\d/.test(pv.textContent||'')){box.classList.add('show');clearInterval(timer);}
-    else if(tries>=40)clearInterval(timer);
+    if(/\d/.test(pv.textContent||'')){
+      loading.style.display='none';nums.style.display='inline';
+      clearInterval(timer);return;
+    }
+    if(tries===16&&!retried){ /* ~8s: one retry */
+      retried=true;
+      var sc=document.createElement('script');
+      sc.async=true;
+      sc.src='https://busuanzi.ibruce.com/busuanzi/2.3/busuanzi.pure.mini.js?t='+Date.now();
+      document.body.appendChild(sc);
+    }
+    if(tries===50)loading.textContent='访问统计没加载出来，刷新试试';
+    if(tries>=120)clearInterval(timer);
   },500);
 })();
 </script>
