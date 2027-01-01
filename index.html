@@ -4787,6 +4787,38 @@ function refreshDefense(){
   }
 }
 function playerStun(secs){player.stunT=Math.max(player.stunT,secs);}
+/* football defence: poke the ball away on 章皓萎's touch/cut beat
+   (the 断球 button glows .hot then). Close enough to him or to the
+   ball at his feet + right timing = steal and possession flips;
+   too far / wrong beat / after he starts his shot = whiff + stun. */
+function doFootballSteal(){
+  if(!fduel.active||fduel.phase!=='npc'||fduel.stealCd>0||player.stunT>0)return;
+  fduel.stealCd=0.9;
+  var dx=FOOTBALL.x-player.x,dy=FOOTBALL.y-player.y,
+      ballDist=Math.hypot(dx,dy)||1;
+  var manDist=Math.hypot(ZHANG.x-player.x,ZHANG.y-player.y);
+  burstX=dx/ballDist*3.6;burstY=dy/ballDist*3.6;burstT=0.32; /* lunge at the ball */
+  heroKick=1;
+  if(fduel.npcShootT>0){ /* he is already swinging: too late to tackle */
+    playerStun(0.65);toast('他已经起脚了，扑空！');npcSay(ZHANG,'晚了！');
+    thump(0.18,90);
+    return;
+  }
+  var inReach=manDist<2.05||ballDist<1.55;
+  if(inReach&&(fduel.flipWindow>0||fduel.touchWindow)){
+    spawnParticles(FOOTBALL.x,FOOTBALL.y,0.35,16,
+      [0xffd75e,0xffffff,0x49a055],1.8,2.2);
+    tone(720,0.12,'triangle',0.16,1180);
+    thump(0.22,85);
+    burstT=0; /* possession reset teleports us; don't carry the lunge over */
+    fPlayerPossession(false,'断球成功！','哎？！我球呢');
+  }else{
+    playerStun(0.7);
+    toast(inReach?'时机不对，扑空！':'太远了，扑空！');
+    npcSay(ZHANG,'想断我？还嫩点');
+    thump(0.18,90);
+  }
+}
 function doSteal(){
   if(typeof fduel!=='undefined'&&fduel.active){doFootballSteal();return;}
   if(!duel.active||duel.phase!=='npc'||duel.stealCd>0||player.stunT>0)return;
